@@ -315,3 +315,5 @@ translateGO.getNotFoundKeys();
 | `npm run lint` | 檢查程式碼，只列出問題，不修改檔案 |
 | `npm run lib` | 產生 `dist/lib/translate-go.min.js` |
 | `npm run package` | 產生所有發佈檔案 |
+
+發佈新版：修改 `package.json` 的版本，執行 `npm run package`，提交並推送到 master，再執行 `npm publish`。推送後 GitHub Actions 會以版本號建立 tag，並用上一版之後的提交訊息產生 release note。

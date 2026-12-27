@@ -1,0 +1,39 @@
+name: Release
+
+# package.json 的版本還沒有 release 時，自動建立 tag 與 release note
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "$version 已有 release，略過"
+            exit 0
+          fi
+
+          if ! git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+            git tag "$version"
+            git push origin "refs/tags/$version"
+          fi
+
+          previous=$(git describe --tags --abbrev=0 --match '[0-9]*' --exclude '*-*' "$version^")
+          {
+            git log --no-merges --invert-grep --grep='^release ' --format='- **%s** (%h)%n%w(0,2,2)%b' "$previous..$version"
+            echo
+            echo "**完整差異**：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$version"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$version" --verify-tag --title "$version" --notes-file "$RUNNER_TEMP/notes.md"
