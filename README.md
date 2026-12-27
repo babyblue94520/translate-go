@@ -115,6 +115,18 @@ document.body.appendChild(document.createElement('translate-toolbar'));
 translateGO.setLanguageMapping({ 'zh': 'zh-TW', 'en-US': 'en' });
 ```
 
+### 伺服器端渲染 (SSR)
+
+伺服器端可以匯入並使用 `load`、`loadAll`、`get`，但不會掃描與翻譯畫面，HTML 中的 `{Test}` 由瀏覽器載入翻譯資料後處理。
+
+同一個程序的所有請求共用同一個 TranslateGO，取得翻譯時要指定語系，不要用 `translate()` 切換：
+
+```TypeScript
+translateGO.get('{Test}', {}, 'zh-TW');
+```
+
+套件須由打包工具 (例如 Angular CLI) 一起打包，Node.js 無法直接匯入。
+
 ## 二. 翻譯工具列  
 
 在開發模式下，左下角會出現工具列，利用該工具編輯翻譯檔

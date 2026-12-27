@@ -34,7 +34,7 @@
     "go": "tsc -p src/translate-go/tsconfig.go.json",
     "package": "npm run build:prod && npm run toolbar && npm run lib && npm run go",
     "deploy": "npm run package && npm publish",
-    "test": "ng test",
+    "test": "node --test src/spec/ssr.test.mjs && ng test",
     "lint": "eslint src"
   },
   "dependencies": {

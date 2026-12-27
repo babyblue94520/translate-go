@@ -8,7 +8,7 @@ export class ListenerContainer<Listener extends Function = Function>{
   private readonly listenerMap = new Map<Listener, ListenerData<Listener>>();
   private listeners: ListenerData<Listener>[] = [];
 
-  public addListener(listener: Listener, target: object = window): Listener {
+  public addListener(listener: Listener, target: object = globalThis): Listener {
     if (this.listenerMap.get(listener)) {
       return;
     }
@@ -22,7 +22,7 @@ export class ListenerContainer<Listener extends Function = Function>{
     return listener;
   }
 
-  public addOnceListener(listener: Listener, target: object = window): Listener {
+  public addOnceListener(listener: Listener, target: object = globalThis): Listener {
     if (this.listenerMap.get(listener)) {
       return;
     }

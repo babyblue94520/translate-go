@@ -9,16 +9,17 @@ import TranslateNodeText from './nodes/translate-node-text';
 import TranslateDB from './translate-db';
 
 
-window['getTranslateGO'] = getTranslateGO;
+// 瀏覽器的 globalThis 就是 window，伺服器端沒有 window
+globalThis['getTranslateGO'] = getTranslateGO;
 
 /**
  * 取得TranslateGO
  */
 export function getTranslateGO(): TranslateGO {
-  if (window[TranslateConst.Prefix]) {
-    return window[TranslateConst.Prefix];
+  if (globalThis[TranslateConst.Prefix]) {
+    return globalThis[TranslateConst.Prefix];
   } else {
-    return window[TranslateConst.Prefix] = new TranslateGO();
+    return globalThis[TranslateConst.Prefix] = new TranslateGO();
   }
 }
 
@@ -30,13 +31,14 @@ export default class TranslateGO {
 
   private readonly languageMapping = {};
 
-  private readonly mutationObserver = new MutationObserver((mutations) => {
+  /** 伺服器端沒有 MutationObserver，不掃描畫面，只提供翻譯資料的功能 */
+  private readonly mutationObserver = typeof MutationObserver == 'undefined' ? undefined : new MutationObserver((mutations) => {
     this.mutationObserverHandler(mutations);
   });
 
   private db: TranslateDB = new TranslateDB();
 
-  private language = navigator.language;
+  private language = typeof navigator == 'undefined' ? 'en-US' : navigator.language;
   private scanning = false;
   private languages = [];
 
@@ -185,6 +187,7 @@ export default class TranslateGO {
   }
 
   private doStart() {
+    if (!this.mutationObserver) { return; }
     this.flushMutations();
     this.removeEvents();
     this.scanning = true;
@@ -201,6 +204,7 @@ export default class TranslateGO {
    * disconnect 會捨棄尚未處理的異動，須先處理
    */
   private flushMutations() {
+    if (!this.mutationObserver) { return; }
     this.mutationObserverHandler(this.mutationObserver.takeRecords());
   }
 
@@ -304,7 +308,7 @@ export default class TranslateGO {
    * 移除 Element 新增跟異動事件
    */
   private removeEvents() {
-    this.mutationObserver.disconnect();
+    this.mutationObserver?.disconnect();
   }
 
   /**

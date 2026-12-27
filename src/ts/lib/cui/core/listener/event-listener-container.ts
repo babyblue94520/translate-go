@@ -3,7 +3,7 @@ import { ListenerContainer } from './listener-container';
 export class EventListenerContainer<Event extends string | number = string, Listener extends Function = Function>{
   private readonly eventListeners: { [key: string | number]: ListenerContainer<Listener> } = {};
 
-  public addListener(event: Event, listener: Listener, target: object = window): Listener {
+  public addListener(event: Event, listener: Listener, target: object = globalThis): Listener {
     let listeners = this.eventListeners[event];
     if (!listeners) {
       listeners = this.eventListeners[event] = new ListenerContainer();
@@ -12,7 +12,7 @@ export class EventListenerContainer<Event extends string | number = string, List
     return listener;
   }
 
-  public addOnceListener(event: Event, listener: Listener, target: object = window): Listener {
+  public addOnceListener(event: Event, listener: Listener, target: object = globalThis): Listener {
     let listeners = this.eventListeners[event];
     if (!listeners) {
       listeners = this.eventListeners[event] = new ListenerContainer();
