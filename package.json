@@ -30,7 +30,7 @@
     "build:prod": "ng build --configuration production --base-href /translate-go/dist/",
     "lib": "esbuild src/translate-go/lib.ts --bundle --format=iife --global-name=TranslateModule --target=es2017 --tsconfig=src/translate-go/tsconfig.go.json --minify --outfile=dist/lib/translate-go.min.js",
     "start": "ng serve --port 4300",
-    "toolbar": "gulp",
+    "toolbar": "node toolbar.js",
     "go": "tsc -p src/translate-go/tsconfig.go.json",
     "package": "npm run build:prod && npm run toolbar && npm run lib && npm run go",
     "deploy": "npm run package && npm publish",
@@ -56,8 +56,6 @@
     "angular-eslint": "^22.9.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
-    "gulp": "^4.0.2",
-    "gulp-concat": "^2.6.1",
     "jasmine-core": "~4.5.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.1.0",
@@ -67,5 +65,9 @@
     "rxjs": "^6.6.7",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0"
+  },
+  "overrides": {
+    "http-proxy-middleware": "^4.2.2",
+    "terser": "^5.51.3"
   }
 }
