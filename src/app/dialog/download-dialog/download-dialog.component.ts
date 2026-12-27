@@ -46,8 +46,10 @@ export class DownloadDialogComponent {
     group: string
     , records: TranslateRecord[]
   ) {
-    this.language = this.translateGO.getLanguage();
     this.languages = this.translateGO.getLanguages();
+    const language = this.translateGO.getLanguage();
+    // 目前語系沒有翻譯資料時，改用已載入的語系產生註解
+    this.language = this.languages.indexOf(language) == -1 ? this.languages[0] : language;
     this.group = group;
     this.records = records;
     this.keyFile = this.buildKeyFile(group);
@@ -88,7 +90,7 @@ export class DownloadDialogComponent {
     const records = this.records;
     for (const record of records) {
       const value = record[this.key];
-      keys.push(`  /** ${record[this.language]}*/`);
+      keys.push(`  /** ${record[this.language] ?? ''}*/`);
       keys.push(`  static readonly ${value} = '{${value}}';`);
     }
     keys.push('};')

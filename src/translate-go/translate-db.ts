@@ -76,6 +76,17 @@ export default class TranslateDB {
     this.updateGroups();
   }
 
+  /**
+   * 移除所有群組中該語系的翻譯資料
+   */
+  public removeLanguage(language: string) {
+    for (const group in this.groupSource) {
+      delete this.groupSource[group][language];
+    }
+    delete this.notFoundKeys[language];
+    this.clearCache();
+  }
+
   public clearCache() {
     this.cacheResult = {};
   }

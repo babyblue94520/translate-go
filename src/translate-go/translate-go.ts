@@ -116,6 +116,21 @@ export default class TranslateGO {
     this.listeners.dispatch(TranslateEvent.SourceChanged);
   }
 
+  /**
+   * 移除語系與其所有翻譯資料，移除的是目前語系時改用剩餘的第一個語系
+   */
+  public removeLanguage(language: string) {
+    const index = this.languages.indexOf(language);
+    if (index == -1) { return; }
+    this.languages.splice(index, 1);
+    delete this.languageMapping[language];
+    this.db.removeLanguage(language);
+    if (this.language == language && this.languages.length > 0) {
+      this.translate(this.languages[0]);
+    }
+    this.listeners.dispatch(TranslateEvent.SourceChanged);
+  }
+
   public clearSource() {
     this.db = new TranslateDB();
     this.languages.length = 0;
@@ -209,6 +224,10 @@ export default class TranslateGO {
               ignores.add(target);
               scans.add(target);
               break;
+            case TranslateConst.TranslateGroup:
+            case 'placeholder':
+              scans.add(target);
+              break;
             default:
               this.scanValue(target, map);
           }
@@ -272,7 +291,7 @@ export default class TranslateGO {
   private addEvents() {
     if (this.scanning) {
       this.mutationObserver.observe(document.documentElement, {
-        attributeFilter: ['value', 'type', TranslateConst.TranslateKey, TranslateConst.IgnoreAttributeName]
+        attributeFilter: ['value', 'type', 'placeholder', TranslateConst.TranslateKey, TranslateConst.TranslateGroup, TranslateConst.IgnoreAttributeName]
         , attributes: true
         , childList: true
         , characterData: true
@@ -313,19 +332,28 @@ export default class TranslateGO {
         ) {
           // find sumbit button
           this.addNode(new TranslateNodeSubmit(this, element, this.findGroup(element), key), map);
-        } else if (element.placeholder != undefined && element.placeholder != '') {
-          // find input or textarea placeholder
-          this.addNode(new TranslateNodePlaceholder(this, element, this.findGroup(element), key), map);
+        } else {
+          this.scanPlaceholder(element, key, map);
         }
       } else {
         if (key) {
           this.addNode(new TranslateNodeText(this, element, this.findGroup(element), key), map);
         } else {
+          if (element instanceof HTMLTextAreaElement) {
+            this.scanPlaceholder(element, key, map);
+          }
           element.childNodes.forEach((child) => {
             this.scan(<HTMLElement>child, map);
           });
         }
       }
+    }
+  }
+
+  private scanPlaceholder(element: HTMLInputElement | HTMLTextAreaElement, key: string, map?: Map<Node, TranslateNode>) {
+    // 已翻譯的 placeholder 被清空時也要處理，才不會再蓋回翻譯
+    if (element.placeholder || this.nodeMap.has(element)) {
+      this.addNode(new TranslateNodePlaceholder(this, element, this.findGroup(element), key), map);
     }
   }
 
@@ -336,17 +364,30 @@ export default class TranslateGO {
       this.scan(parent, map);
       return;
     }
-    if (node.data.indexOf('{') == -1 || this.ignore(parent)) { return; }
+    const prev = this.nodeMap.get(node);
+    if (prev && prev.isTranslated()) {
+      // 只有畫面異動時才需要重新判斷群組
+      if (!map) { return; }
+    } else if (node.data.indexOf('{') == -1) {
+      if (prev) { this.nodeMap.delete(node); }
+      return;
+    }
+    if (this.ignore(parent)) { return; }
     this.addNode(new TranslateNodeText(this, parent, this.findGroup(parent), '', node), map);
   }
 
   private addNode(translateNode: TranslateNode, map?: Map<Node, TranslateNode>) {
-    if (translateNode.match()) {
-      translateNode.inherit(this.nodeMap.get(translateNode.getNode()));
-      this.nodeMap.set(translateNode.getNode(), translateNode);
+    const node = translateNode.getNode();
+    const prev = this.nodeMap.get(node);
+    // input 的 value 與 placeholder 是不同的翻譯對象，不可互相沿用
+    const same = prev && prev.constructor == translateNode.constructor;
+    if ((same && translateNode.inherit(prev)) || translateNode.match()) {
+      this.nodeMap.set(node, translateNode);
       if (map) {
-        map.set(translateNode.getNode(), translateNode);
+        map.set(node, translateNode);
       }
+    } else if (same) {
+      this.nodeMap.delete(node);
     }
   }
 
@@ -412,7 +453,6 @@ export default class TranslateGO {
     if (force) {
       this.db.clearCache();
     }
-    const t = Date.now();
     map.forEach((v, k, m) => {
       if (v.alive()) {
         v.translate();
@@ -421,7 +461,6 @@ export default class TranslateGO {
         m.delete(k);
       }
     });
-    console.debug('translate count:', map.size, ' time:', Date.now() - t);
     this.addEvents();
   }
 
@@ -431,14 +470,12 @@ export default class TranslateGO {
   }
 
   private doClearRemoveNode = () => {
-    const ignoreSize = this.ignoreMap.size;
     this.ignoreMap.forEach((v, k, m) => {
       if (!k.isConnected) {
         m.delete(k);
       }
     });
 
-    const translateSize = this.translateGroupMap.size;
     this.translateGroupMap.forEach((v, k, m) => {
       if (!k.isConnected) {
         m.delete(k);
@@ -452,11 +489,6 @@ export default class TranslateGO {
         m.delete(k);
       }
     });
-    console.debug('translate clear ignore size '
-      , ignoreSize, '>', this.ignoreMap.size
-      , ' translate size '
-      , translateSize, '>', this.translateGroupMap.size
-    );
   }
 
   private clear() {

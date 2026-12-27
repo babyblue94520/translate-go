@@ -1,6 +1,6 @@
 import TranslateNode from "./translate-node";
 
-export default class TranslateNodePlaceholder extends TranslateNode<HTMLInputElement> {
+export default class TranslateNodePlaceholder extends TranslateNode<HTMLInputElement | HTMLTextAreaElement> {
   protected initKey(): string {
     return this.node.placeholder;
   }

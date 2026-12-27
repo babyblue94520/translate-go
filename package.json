@@ -54,7 +54,6 @@
     "@eslint/js": "^10.0.1",
     "@types/jasmine": "~4.3.0",
     "angular-eslint": "^22.9.0",
-    "document-register-element": "^1.14.10",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "gulp": "^4.0.2",

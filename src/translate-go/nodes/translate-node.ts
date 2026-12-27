@@ -2,7 +2,8 @@ import TranslateGO from "../translate-go";
 
 
 export default abstract class TranslateNode<T extends HTMLElement = any> {
-  protected readonly key;
+  protected key: string;
+  private readonly specifiedKey: boolean;
   private originValue: string;
   /** 翻譯後實際寫入的值 */
   private translatedValue: string;
@@ -14,6 +15,7 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
     key: string = '',
     protected readonly textNode?: Text
   ) {
+    this.specifiedKey = !!key;
     this.key = key ? key : this.initKey().trim();
     this.originValue = this.getValue();
   }
@@ -28,12 +30,23 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
 
   /**
    * 重新掃描到已翻譯的節點時，沿用未翻譯前的值
+   * @returns 是否沿用
    */
-  public inherit(prev: TranslateNode) {
-    if (prev && prev.translatedValue != undefined && prev.translatedValue == this.originValue) {
-      this.originValue = prev.originValue;
-      this.translatedValue = prev.translatedValue;
+  public inherit(prev: TranslateNode): boolean {
+    if (!prev || !prev.isTranslated()) { return false; }
+    this.originValue = prev.originValue;
+    this.translatedValue = prev.translatedValue;
+    if (!this.specifiedKey) {
+      this.key = this.originValue.trim();
     }
+    return true;
+  }
+
+  /**
+   * 目前的值是否仍為翻譯後寫入的值，false 代表已被程式改成其它內容
+   */
+  public isTranslated(): boolean {
+    return this.translatedValue != undefined && this.translatedValue == this.getValue();
   }
 
   public match(): boolean {
@@ -66,8 +79,13 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
     return this.getNode().isConnected;
   }
 
+  /**
+   * 還原成未翻譯的值，已被程式改成其它內容時不覆蓋
+   */
   public destroy() {
-    this.setValue(this.originValue);
+    if (this.isTranslated()) {
+      this.setValue(this.originValue);
+    }
   }
 
   protected abstract initKey(): string;

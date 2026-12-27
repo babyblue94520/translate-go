@@ -89,6 +89,23 @@ describe('TranslateGO', () => {
       expect(box.textContent).toBe('fr');
     });
 
+    it('removes a language completely', async () => {
+      await render('<p>{A}</p>');
+      let changed = 0;
+      go.addEventListener(TranslateEvent.SourceChanged, () => changed++);
+      go.removeLanguage('en');
+      expect(go.getLanguages()).toEqual(['zh-TW']);
+      expect(go.getLanguageSource('main')['en']).toBeUndefined();
+      expect(go.getLanguage()).toBe('zh-TW');
+      expect(box.textContent).toBe('a-zh');
+      expect(changed).toBe(1);
+      go.translate('en');
+      expect(go.getLanguage()).toBe('zh-TW');
+      go.load('en', { A: 'again' }, 'main');
+      go.translate('en');
+      expect(box.textContent).toBe('again');
+    });
+
     it('does not lose DOM changes made right before translate()', async () => {
       box.innerHTML = '<p>{A}</p>';
       go.translate('zh-TW');
@@ -153,6 +170,45 @@ describe('TranslateGO', () => {
       expect(el.textContent).toBe('b-en');
       go.translate('zh-TW');
       expect(el.textContent).toBe('b-zh');
+    });
+
+    it('translates textarea placeholders and later placeholder changes', async () => {
+      await render('<input placeholder="x"><textarea placeholder="{A}">text</textarea>');
+      const input = box.querySelector('input'), textarea = box.querySelector('textarea');
+      expect(textarea.placeholder).toBe('a-en');
+      expect(textarea.value).toBe('text');
+      input.placeholder = '{A}';
+      textarea.placeholder = '{B}';
+      await flush();
+      expect([input.placeholder, textarea.placeholder]).toEqual(['a-en', 'b-en']);
+      go.translate('zh-TW');
+      expect([input.placeholder, textarea.placeholder]).toEqual(['a-zh', 'b-zh']);
+      go.stop();
+      expect([input.placeholder, textarea.placeholder]).toEqual(['{A}', '{B}']);
+    });
+
+    it('follows a changed translateGroup', async () => {
+      go.load('en', { A: 'g2-a', Only2: 'only' }, 'g2');
+      const el = await render('<div translateGroup="main"><p>{A}</p><p>{Only2}</p><input placeholder="{A}"></div>');
+      expect(el.textContent).toBe('a-en{Only2}');
+      el.setAttribute('translateGroup', 'g2');
+      await flush();
+      expect(el.textContent).toBe('g2-aonly');
+      expect(el.querySelector('input').placeholder).toBe('g2-a');
+      go.stop();
+      expect(el.textContent).toBe('{A}{Only2}');
+    });
+
+    it('keeps plain content that replaced a translated one', async () => {
+      const el = await render('<div><p>{A}</p><input placeholder="{A}"><input type="submit" value="{A}"></div>');
+      const inputs = el.querySelectorAll('input');
+      (el.querySelector('p').firstChild as Text).data = 'Bob';
+      inputs[0].placeholder = 'Bob';
+      inputs[1].setAttribute('value', 'Bob');
+      inputs[1].value = 'Bob';
+      await flush();
+      go.translate('zh-TW');
+      expect([el.textContent, inputs[0].placeholder, inputs[1].value]).toEqual(['Bob', 'Bob', 'Bob']);
     });
 
     it('follows a changed translateKey', async () => {

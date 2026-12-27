@@ -7,7 +7,6 @@ import { TranslateEvent } from 'translate-go/constant';
 import { TranslateFile, TranslateOnSave } from 'translate-go/interface';
 import { getTranslateGO } from 'translate-go/translate-go';
 import { Delay, toDelayFn } from 'ts/lib/cui/core/decorators/delay';
-import { TookTime, toTookTimeFn } from 'ts/lib/cui/core/decorators/took-time';
 import ToolbarKey from 'ts/translate/toolbar.key';
 import { ShrinkComponent } from '../../app-common/component/shrink/shrink.component';
 import { TabGroupComponent as TabGroupComponent_1 } from '../../app-common/component/tabs/tab-group/tab-group.component';
@@ -43,7 +42,10 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
 
   public newGroup = 'New';
 
-  public languages = [];
+  public languages: string[] = [];
+
+  /** 在工具列新增，尚未有翻譯資料的語系 */
+  private newLanguages: string[] = [];
 
   public groups: string[] = [];
 
@@ -77,21 +79,19 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
   }
 
   public addLanguage() {
-    const language = this.newLanguage, languages = this.languages;
-    if (!language || languages.indexOf(language) > -1) {
-      return;
-    }
-    this.languages = [language, ...languages];
+    if (this.isDisableLanguageButton()) { return; }
+    this.newLanguages.unshift(this.newLanguage);
+    this.languages = [this.newLanguage, ...this.languages];
   }
 
   public removeLanguage(language: string) {
-    const languages = this.languages;
-    const index = languages.indexOf(language);
-    if (index == -1) return;
+    if (this.languages.indexOf(language) == -1) return;
     if (!window.confirm(`${this.translateGO.get('{SureDelete}')} '${language}'?`)) {
       return;
     }
-    languages.splice(index, 1);
+    this.newLanguages = this.newLanguages.filter(l => l != language);
+    this.languages = this.languages.filter(l => l != language);
+    this.translateGO.removeLanguage(language);
   }
 
   public isDisableGroupButton(): boolean {
@@ -136,15 +136,14 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
     this.importDialog.open(this.languages);
   }
 
-  public importSource = toTookTimeFn((group: string, sourceFiles: TranslateFile[]) => {
+  public importSource = (group: string, sourceFiles: TranslateFile[]) => {
     this.prepardActiveGroup = group;
     for (const file of sourceFiles) {
       this.translateGO.load(file.language, JSON.parse(file.content), group);
     }
-  });
+  };
 
   @Delay(50)
-  @TookTime
   public init() {
     this.cdf.markForCheck();
     const groups = this.translateGO.getGroups();
@@ -152,7 +151,9 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
     for (const i in groups) {
       this.groups[i] = groups[i];
     }
-    this.languages = this.translateGO.getLanguages();
+    const languages = this.translateGO.getLanguages();
+    this.newLanguages = this.newLanguages.filter(l => languages.indexOf(l) == -1);
+    this.languages = [...this.newLanguages, ...languages];
     if (this.prepardActiveGroup) {
       this.activeTab(this.groups.indexOf(this.prepardActiveGroup));
       this.prepardActiveGroup = undefined;

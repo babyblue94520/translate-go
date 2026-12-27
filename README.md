@@ -17,7 +17,7 @@
 ## 翻譯範圍
 
 1. Text
-2. Input placeholder
+2. Input、Textarea placeholder
 3. Input submit
 
 ## 一. 安裝
@@ -172,10 +172,11 @@ translateGO.getNotFoundKeys();
 	<div translateKey="{Test}"></div>
 	```
 
-2. input placeholder
+2. input、textarea placeholder
 
 	```html
 	<input placeholder="{Test}">
+	<textarea placeholder="{Test}"></textarea>
 	```
 
 3. input submit 
@@ -277,7 +278,15 @@ translateGO.getNotFoundKeys();
     });
     ```
 
-4. 不翻譯的區塊
+9. __removeLanguage__
+
+    移除語系與其所有翻譯資料，移除的是目前語系時，改用剩餘的第一個語系。
+
+    ```JavaScript
+    translateGO.removeLanguage('zh-TW');
+    ```
+
+10. 不翻譯的區塊
 
 	```html
 	<div notTranslate>{Test}</div>
