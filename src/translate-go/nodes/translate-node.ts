@@ -41,7 +41,7 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
   }
 
   public translate(): string {
-    let text = this.getTranslateText();
+    const text = this.getTranslateText();
     if (text) {
       if (this.getValue() != text) {
         this.setValue(text);
@@ -55,8 +55,8 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
 
   private getTranslateText(): string {
     if (this.key.length == 0) { return this.key; }
-    let args = {};
-    for (let name of this.node.getAttributeNames()) {
+    const args = {};
+    for (const name of this.node.getAttributeNames()) {
       args[name] = this.node.getAttribute(name);
     }
     return this.translateGo.get(this.key, args, this.translateGo.getLanguage(), this.group);

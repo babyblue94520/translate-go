@@ -112,7 +112,7 @@ export class DialogComponent implements OnDestroy {
   private doOpen() {
     this.cdf.markForCheck();
     if (!this.outlet) {
-      let wrapper = this.overlay.getElement();
+      const wrapper = this.overlay.getElement();
       this.outlet = new DomPortalOutlet(
         wrapper
         , this.injector.get<ApplicationRef>(ApplicationRef)
@@ -146,7 +146,7 @@ export class DialogComponent implements OnDestroy {
 
   private addImageOnload() {
     if (!this.dialogWindow) { return; }
-    let imgs = this.dialogWindow.querySelectorAll('img');
+    const imgs = this.dialogWindow.querySelectorAll('img');
     imgs.forEach(img => {
       img.removeEventListener('load', this.onImgLoad);
       img.addEventListener('load', this.onImgLoad);

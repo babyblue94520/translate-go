@@ -3,7 +3,7 @@ import { ListenerContainer } from './listener-container';
 export class EventListenerContainer<Event extends string | number = string, Listener extends Function = Function>{
   private readonly eventListeners: { [key: string | number]: ListenerContainer<Listener> } = {};
 
-  public addListener(event: Event, listener: Listener, target: Object = window): Listener {
+  public addListener(event: Event, listener: Listener, target: object = window): Listener {
     let listeners = this.eventListeners[event];
     if (!listeners) {
       listeners = this.eventListeners[event] = new ListenerContainer();
@@ -12,7 +12,7 @@ export class EventListenerContainer<Event extends string | number = string, List
     return listener;
   }
 
-  public addOnceListener(event: Event, listener: Listener, target: Object = window): Listener {
+  public addOnceListener(event: Event, listener: Listener, target: object = window): Listener {
     let listeners = this.eventListeners[event];
     if (!listeners) {
       listeners = this.eventListeners[event] = new ListenerContainer();
@@ -22,7 +22,7 @@ export class EventListenerContainer<Event extends string | number = string, List
   }
 
   public removeListener(event: Event, listener: Listener): Listener {
-    let listeners = this.eventListeners[event];
+    const listeners = this.eventListeners[event];
     if (!listeners) return;
     listeners.removeListener(listener);
   }
@@ -31,14 +31,14 @@ export class EventListenerContainer<Event extends string | number = string, List
     delete this.eventListeners[event];
   }
 
-  public removeAllListener(target: Object) {
-    for (let event in this.eventListeners) {
+  public removeAllListener(target: object) {
+    for (const event in this.eventListeners) {
       this.eventListeners[event].removeAllListener(target);
     }
   }
 
   public dispatch(name: Event, ...args): Promise<any[]> {
-    let listeners = this.eventListeners[name];
+    const listeners = this.eventListeners[name];
     if (!listeners) return;
     return listeners.dispatch(...args);
   }
@@ -48,7 +48,7 @@ export class EventListenerContainer<Event extends string | number = string, List
   }
 
   public clear() {
-    for (let event in this.eventListeners) {
+    for (const event in this.eventListeners) {
       this.eventListeners[event].clear();
     }
   }

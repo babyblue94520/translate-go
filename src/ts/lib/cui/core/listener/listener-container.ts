@@ -1,5 +1,5 @@
 interface ListenerData<Listener> {
-  target: Object,
+  target: object,
   listener: Listener;
   once: boolean;
 }
@@ -8,11 +8,11 @@ export class ListenerContainer<Listener extends Function = Function>{
   private readonly listenerMap = new Map<Listener, ListenerData<Listener>>();
   private listeners: ListenerData<Listener>[] = [];
 
-  public addListener(listener: Listener, target: Object = window): Listener {
+  public addListener(listener: Listener, target: object = window): Listener {
     if (this.listenerMap.get(listener)) {
       return;
     }
-    let data: ListenerData<Listener> = {
+    const data: ListenerData<Listener> = {
       target: target,
       listener: listener,
       once: false,
@@ -22,11 +22,11 @@ export class ListenerContainer<Listener extends Function = Function>{
     return listener;
   }
 
-  public addOnceListener(listener: Listener, target: Object = window): Listener {
+  public addOnceListener(listener: Listener, target: object = window): Listener {
     if (this.listenerMap.get(listener)) {
       return;
     }
-    let data: ListenerData<Listener> = {
+    const data: ListenerData<Listener> = {
       target: target,
       listener: listener,
       once: true,
@@ -43,7 +43,7 @@ export class ListenerContainer<Listener extends Function = Function>{
     this.clearMark();
   }
 
-  public removeAllListener(target: Object): void {
+  public removeAllListener(target: object): void {
     this.listeners.forEach((data, i) => {
       if (data?.target == target) this.mark(data.listener, i);
     });
@@ -56,7 +56,7 @@ export class ListenerContainer<Listener extends Function = Function>{
 
   public dispatchIgnoreTarget(target: any, ...args): Promise<any[]> {
     if (this.listeners.length == 0) return;
-    let results = [];
+    const results = [];
     this.listeners.forEach((data, i) => {
       try {
         if (target == data?.target) return;

@@ -35,15 +35,15 @@ export class CUI {
    * @return {String} str
    */
   public static format = (() => {
-    let regCache = {};
+    const regCache = {};
     function _getRegExp(key) {
       return (regCache[key] || (regCache[key] = new RegExp('\\{\\{' + key + '\\}\\}', 'gm')));
     }
-    return (str: string, values: Object): string => {
+    return (str: string, values: object): string => {
       if (!CUI.isObject(values)) {
         return str;
       }
-      for (let i in values) {
+      for (const i in values) {
         str = str.replace(_getRegExp(i), values[i]);
       }
       return str;
@@ -100,7 +100,7 @@ export class CUI {
       let hasData = false;
       _nowSpace += _space;
 
-      for (let i in obj) {
+      for (const i in obj) {
         hasData = true;
         html += _nowSpace + _getName(i) + '&emsp;:&emsp;' + _toHtml(obj[i]) + ',<br>';
       }
@@ -114,11 +114,11 @@ export class CUI {
     }
 
     function _arrayToHtml(array): string {
-      let nowrap = array.length < 3 ? '' : '<br>';
+      const nowrap = array.length < 3 ? '' : '<br>';
       let html = '[' + nowrap;
       _nowSpace += _space;
       let thatSpace = (nowrap && _nowSpace);
-      for (let i in array) {
+      for (const i in array) {
         array[i] = _toHtml(array[i]);
       }
       html += thatSpace + array.join(',' + nowrap + thatSpace);

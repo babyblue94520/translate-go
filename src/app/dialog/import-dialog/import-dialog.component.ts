@@ -58,19 +58,19 @@ export class ImportDialogComponent {
   }
 
   private onChange = () => {
-    let fileList: FileList = this.fileInput.files;
+    const fileList: FileList = this.fileInput.files;
     this.sourceFiles.length = 0;
     for (let i = 0; i < fileList.length; i++) {
-      let file = fileList.item(i);
-      let name = file.name;
-      let language = name.replace(/^(.+\.)?([^.]+)\.[^.]+$/, '$2');
+      const file = fileList.item(i);
+      const name = file.name;
+      const language = name.replace(/^(.+\.)?([^.]+)\.[^.]+$/, '$2');
       this.group = name.substring(0, name.indexOf('.'));
-      let source = this.sourceFiles[i] = {
+      const source = this.sourceFiles[i] = {
         name: name
         , language: language
         , content: ''
       }
-      let reader = new FileReader();
+      const reader = new FileReader();
       reader.onload = () => {
         this.cdf.markForCheck();
         source.content = <string>reader.result;

@@ -71,14 +71,14 @@ export class StickyTable {
   }
 
   private stickyHead() {
-    let thead = this.table.querySelector('thead');
+    const thead = this.table.querySelector('thead');
     if (!thead?.isConnected) return;
 
-    let detail = this.options.head;
-    let zIndex = this.options.zIndex + 3;
-    let name = `.${this.name} thead`;
+    const detail = this.options.head;
+    const zIndex = this.options.zIndex + 3;
+    const name = `.${this.name} thead`;
     if (detail.rows) {
-      let position = {
+      const position = {
         zIndex: zIndex
         , top: 0
       };
@@ -99,12 +99,12 @@ export class StickyTable {
   }
 
   private stickyBody() {
-    let tbody = this.table.querySelector('tbody');
+    const tbody = this.table.querySelector('tbody');
     if (!tbody?.isConnected) return;
 
-    let detail = this.options.body;
-    let zIndex = this.options.zIndex + 1;
-    let name = `.${this.name} tbody`;
+    const detail = this.options.body;
+    const zIndex = this.options.zIndex + 1;
+    const name = `.${this.name} tbody`;
     this.setRowSticky(detail.rows, tbody, name, {
       zIndex: zIndex
       , top: this.top
@@ -116,14 +116,14 @@ export class StickyTable {
   }
 
   private stickyFoot() {
-    let tfoot = this.table.querySelector('tfoot');
+    const tfoot = this.table.querySelector('tfoot');
     if (!tfoot?.isConnected) return;
 
-    let detail = this.options.head;
-    let zIndex = this.options.zIndex + 3;
-    let name = `.${this.name} tfoot`;
+    const detail = this.options.head;
+    const zIndex = this.options.zIndex + 3;
+    const name = `.${this.name} tfoot`;
     if (detail.rows) {
-      let position = {
+      const position = {
         zIndex: zIndex
         , bottom: 0
       };
@@ -155,7 +155,7 @@ export class StickyTable {
 
     for (let i = 0; i < trs.length; i++) {
       if (i >= rows) break;
-      let tr = <HTMLElement>trs[i];
+      const tr = <HTMLElement>trs[i];
       this.setSticky(name + ` tr:nth-of-type(${i + 1})`, position);
       increment(tr.offsetHeight);
     }
@@ -163,13 +163,13 @@ export class StickyTable {
 
   private setColumnSticky(cols: number, element: HTMLElement, name: string, position: StickyPosition) {
     if (cols == undefined) return;
-    let tr = <HTMLElement>element.childNodes.item(0);
+    const tr = <HTMLElement>element.childNodes.item(0);
     if (!tr) return;
-    let tds = tr.childNodes;
+    const tds = tr.childNodes;
     position.left = 0;
     for (let i = 0; i < tds.length; i++) {
       if (i >= cols) break;
-      let td = <HTMLElement>tds.item(i);
+      const td = <HTMLElement>tds.item(i);
       this.setSticky(name + ` td:nth-of-type(${i + 1})`, position);
       this.setSticky(name + ` th:nth-of-type(${i + 1})`, position);
       position.left += td.offsetWidth;

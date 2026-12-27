@@ -40,7 +40,7 @@ function doClone(args, logs?) {
  */
 function copy(dest, source) {
     // tslint:disable-next-line:forin
-    for (let i in source) {
+    for (const i in source) {
         dest[i] = source[i];
     }
     return dest;
@@ -55,7 +55,7 @@ function deepCopy(logs, dest, source) {
     }
     logs.push(source);
     // tslint:disable-next-line:forin
-    for (let i in source) {
+    for (const i in source) {
         dest[i] = getValue(logs, dest[i], source[i]);
     }
     return dest;

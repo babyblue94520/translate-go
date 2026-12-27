@@ -50,7 +50,7 @@ export class TabGroupComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit() {
-    let element: HTMLElement = this.elementRef.nativeElement;
+    const element: HTMLElement = this.elementRef.nativeElement;
     this.header = element.querySelector('.ttb-tab-header');
     this.hoverBar = element.querySelector('.ttb-tab-header-hover');
     this.labels = element.querySelector('.ttb-tab-labels');
@@ -138,7 +138,7 @@ export class TabGroupComponent implements AfterViewInit, OnDestroy {
     } else if (index >= this.tabsRef.length) {
       index = this.tabsRef.length - 1;
     }
-    let tab = this.tabsRef.get(index);
+    const tab = this.tabsRef.get(index);
     if (!tab || tab.disabled) return;
     this.activeIndex = index;
     this.tabsRef.forEach((tab, i) => {
@@ -169,7 +169,7 @@ export class TabGroupComponent implements AfterViewInit, OnDestroy {
 
   public prevClick() {
     if (this.leftIndex != 0) {
-      let label = this.labelsRef.get(--this.leftIndex);
+      const label = this.labelsRef.get(--this.leftIndex);
       if (this.leftIndex == 0) {
         this.labelsLeft = 0;
       } else {
@@ -183,7 +183,7 @@ export class TabGroupComponent implements AfterViewInit, OnDestroy {
 
   public nextClick() {
     if (this.header.offsetWidth + this.labelsLeft < this.labels.offsetWidth && this.leftIndex < this.labelsRef.length - 1) {
-      let label = this.labelsRef.get(this.leftIndex++);
+      const label = this.labelsRef.get(this.leftIndex++);
       this.labelsLeft += label.nativeElement.offsetWidth;
       this.labels.style.transform = `translateX(-${this.labelsLeft}px)`;
       this.hover();
@@ -193,7 +193,7 @@ export class TabGroupComponent implements AfterViewInit, OnDestroy {
 
   private hover(index = this.activeIndex) {
     if (!this.labelsRef) return;
-    let label = this.labelsRef.get(index);
+    const label = this.labelsRef.get(index);
     if (!label) return;
     let left = 0;
     this.labelsRef.forEach((value, i) => {

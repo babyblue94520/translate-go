@@ -15,7 +15,7 @@ export class DomUtil {
    * @param level 檢查或不檢查權限等級
    */
   public static buildButton(config: ButtonConfig, level?: number): HTMLButtonElement {
-    let button = DomUtil.create('button');
+    const button = DomUtil.create('button');
     button.className = 'ttb-button ' + config.className || '';
     button.addEventListener('click', config.onclick);
     button.innerText = config.text;
@@ -23,7 +23,7 @@ export class DomUtil {
   }
 
   public static buildLinkButton(config: ButtonConfig): HTMLSpanElement {
-    let span = DomUtil.create('span');
+    const span = DomUtil.create('span');
     span.className = 'ttb-link-button ' + config.className || '';
     span.addEventListener('click', config.onclick);
     span.innerText = config.text;
@@ -31,14 +31,14 @@ export class DomUtil {
   }
 
   public static buildSpan(config: DefaultConfig): HTMLSpanElement {
-    let span = DomUtil.create('span');
+    const span = DomUtil.create('span');
     span.className = config.className || '';
     span.innerText = config.text;
     return span as HTMLSpanElement;
   }
 
   public static buildDiv(config: DefaultConfig): HTMLDivElement {
-    let div = DomUtil.create('div');
+    const div = DomUtil.create('div');
     div.className = config.className || '';
     div.innerText = config.text;
     return div as HTMLDivElement;
@@ -50,7 +50,7 @@ export class DomUtil {
 
   public static copyText(text: string) {
     if (text) {
-      let callback = (e) => {
+      const callback = (e) => {
         e.clipboardData.setData('text/plain', text);
         e.preventDefault();
       };

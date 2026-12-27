@@ -62,8 +62,8 @@ describe('ToolTabComponent', () => {
   });
 
   it('stops listening when destroyed', () => {
-    let listeners = (getTranslateGO() as any).listeners;
-    let count = listeners.count(TranslateEvent.SourceChanged);
+    const listeners = (getTranslateGO() as any).listeners;
+    const count = listeners.count(TranslateEvent.SourceChanged);
     fixture.destroy();
     expect(listeners.count(TranslateEvent.SourceChanged)).toBe(count - 1);
   });

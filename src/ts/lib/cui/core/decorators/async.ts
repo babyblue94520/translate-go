@@ -8,7 +8,7 @@ export function Async(ms: number = 0) {
     if (descriptor === undefined) {
       descriptor = Object.getOwnPropertyDescriptor(target, name);
     }
-    let method = descriptor.value;
+    const method = descriptor.value;
     descriptor.value = function (...args) {
       return setTimeout(() => {
         method.apply(this, args);

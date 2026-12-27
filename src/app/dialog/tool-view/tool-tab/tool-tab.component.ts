@@ -157,7 +157,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   @Delay()
   public focusEditor() {
     if (this.focus) {
-      let editor: HTMLInputElement | HTMLTextAreaElement = this.focus.querySelector('input,textarea');
+      const editor: HTMLInputElement | HTMLTextAreaElement = this.focus.querySelector('input,textarea');
       if (editor) {
         editor.focus();
         editor.select();
@@ -180,14 +180,14 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
     if (this.onSave instanceof Function) {
       this.onSave(this.getChanges());
     } else {
-      let records = this.records;
-      let sources = {};
-      for (let record of records) {
-        for (let language of this._languages) {
+      const records = this.records;
+      const sources = {};
+      for (const record of records) {
+        for (const language of this._languages) {
           (sources[language] || (sources[language] = {}))[record.key] = record[language];
         }
       }
-      for (let language in sources) {
+      for (const language in sources) {
         this.translateGO.load(language, sources[language], this.group);
       }
       this.init();
@@ -259,9 +259,9 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   @Delay(200)
   public onTextChange(name: string) {
     this.cdf.markForCheck();
-    let text = this.propertyText[name] || '';
+    const text = this.propertyText[name] || '';
     if (!text.trim()) { return; }
-    let messages = text.split(/\n-{10,}\n/);
+    const messages = text.split(/\n-{10,}\n/);
     // 批次編輯的內容只包含篩選後的資料
     let index = 0;
     Loop.of(this.records)
@@ -294,8 +294,8 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   public removeSource(record: TranslateRecord) {
-    let records = this.records;
-    let index = records.indexOf(record);
+    const records = this.records;
+    const index = records.indexOf(record);
     if (index == -1) { return; }
     records.splice(index, 1);
     Loop.of(this.records)
@@ -310,7 +310,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   public isChange() {
-    for (let name in this.changes) {
+    for (const name in this.changes) {
       if (this.changes[name]) return true;
     }
     return false;
@@ -319,14 +319,14 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   @Delay(50)
   public init() {
     this.cdf.markForCheck();
-    let records = this.originRecords = [];
-    let keyRecord = {};
-    let languageSource = this.translateGO.getLanguageSource(this.group) || {};
+    const records = this.originRecords = [];
+    const keyRecord = {};
+    const languageSource = this.translateGO.getLanguageSource(this.group) || {};
     if (languageSource) {
-      for (let language of this._languages) {
-        let source = languageSource[language];
+      for (const language of this._languages) {
+        const source = languageSource[language];
         if (!source) continue;
-        for (let key in source) {
+        for (const key in source) {
           let record = keyRecord[key];
           if (!record) {
             records.push((record = keyRecord[key] = this.buildRecord()));
@@ -356,7 +356,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   public addFilterHandler(loop: Loop<TranslateRecord>): void {
-    let keyword = this.keyword.toLowerCase();
+    const keyword = this.keyword.toLowerCase();
     loop.before((array) => {
       this.filterCount = array.length;
       this.filterRecords.length = array.length;
@@ -364,8 +364,8 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
     });
     if (keyword) {
       loop.handler((record, i) => {
-        for (let name in record) {
-          let value = (record[name] || '').toLowerCase();
+        for (const name in record) {
+          const value = (record[name] || '').toLowerCase();
           if (value.indexOf(keyword) > -1) {
             return;
           }
@@ -386,7 +386,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   private addChangeHandler(name: string, loop: Loop<TranslateRecord>,) {
     let change = false;
     loop.handler((record, i) => {
-      let origin = this.originRecords[i];
+      const origin = this.originRecords[i];
       if (!origin || record[name] != origin[name]) {
         change = true;
         return true;
@@ -408,25 +408,25 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   private addAllChangeHandler(loop: Loop<TranslateRecord>,) {
-    for (let name in this.propertyText) {
+    for (const name in this.propertyText) {
       this.addChangeHandler(name, loop);
     }
   }
 
   private addUpdateAllTextHandler(loop: Loop<TranslateRecord>) {
-    let texts = this.propertyText = {};
+    const texts = this.propertyText = {};
     texts[this.key] = '';
-    for (let language of this._languages) {
+    for (const language of this._languages) {
       texts[language] = '';
     }
 
-    for (let name in this.propertyText) {
+    for (const name in this.propertyText) {
       this.addUpdateTextHandler(name, loop);
     }
   }
 
   private buildRecord(): TranslateRecord {
-    let record: TranslateRecord = {
+    const record: TranslateRecord = {
       key: ''
     };
     this._languages.forEach(language => {
@@ -443,21 +443,21 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   private getChanges() {
-    let changes = {
+    const changes = {
       change: false
       , adds: []
       , modifies: []
       , removes: []
     };
 
-    let removeMap = this.toMap(this.originRecords);
-    let records = this.records;
-    for (let record of records) {
-      let key = record[this.key];
-      for (let language of this._languages) {
-        let value = record[language];
-        let index = this.toIndex(key, language);
-        let obj = removeMap[index];
+    const removeMap = this.toMap(this.originRecords);
+    const records = this.records;
+    for (const record of records) {
+      const key = record[this.key];
+      for (const language of this._languages) {
+        const value = record[language];
+        const index = this.toIndex(key, language);
+        const obj = removeMap[index];
         removeMap[index] = undefined;
         if (obj) {
           if (obj.message != value) {
@@ -469,8 +469,8 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
       }
     }
 
-    for (let key in removeMap) {
-      let data = removeMap[key];
+    for (const key in removeMap) {
+      const data = removeMap[key];
       if (data) {
         changes.removes.push(data);
       }
@@ -481,9 +481,9 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   }
 
   private toMap(array: TranslateRecord[]): { [key: string]: Translate } {
-    let map = {};
+    const map = {};
     array.forEach((record, i) => {
-      for (let name in record) {
+      for (const name in record) {
         if (name == this.key) continue;
         map[this.toIndex(record.key, name)] = this.buildTranslate(record.key, name, record[name]);
       }

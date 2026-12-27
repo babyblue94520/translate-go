@@ -8,9 +8,9 @@ import { SessionStorageManager } from '../storage/session-storage-manager';
 export namespace Cache {
     const id = '__TranslateGOCache';
     /** 需要回寫的方法 */
-    let cacheUnloadHandlers = {};
-    let localCache = LocalStorageManager.get(id, false) || {};
-    let sessionCache = SessionStorageManager.get(id, false) || {};
+    const cacheUnloadHandlers = {};
+    const localCache = LocalStorageManager.get(id, false) || {};
+    const sessionCache = SessionStorageManager.get(id, false) || {};
 
     /**
      *
@@ -52,7 +52,7 @@ export namespace Cache {
      * window unload 處理
      */
     export function onUnloadHandler() {
-        for (let key in cacheUnloadHandlers) {
+        for (const key in cacheUnloadHandlers) {
             cacheUnloadHandlers[key]();
         }
         if (LocalStorageManager.isExist(id)) {
@@ -79,7 +79,7 @@ export namespace Cache {
      * @param key
      */
     function basic(cache, scope: string, defaultValue: any, target, key: string) {
-        let _cacheKey = scope + '.' + key;
+        const _cacheKey = scope + '.' + key;
         let _val = deepClone(defaultValue, cache[_cacheKey]);
         cache[_cacheKey] = _val;
         cacheUnloadHandlers[_cacheKey] = function () {

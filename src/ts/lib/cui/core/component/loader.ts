@@ -100,7 +100,7 @@ export class Loader {
    * 產生繞圈圈物件
    */
   private create = () => {
-    let element = document.createElement('div');
+    const element = document.createElement('div');
     element.className = 'ttb-loader';
     element.innerHTML = Loader.loadHtml;
     return element;

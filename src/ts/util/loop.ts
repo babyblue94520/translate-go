@@ -57,7 +57,7 @@ export default class Loop<T>{
   }
 
   public run(): void {
-    let array = this.array;
+    const array = this.array;
     this.befores.forEach(handler => {
       handler(array);
     });

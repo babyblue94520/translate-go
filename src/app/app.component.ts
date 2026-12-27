@@ -42,7 +42,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
     this.translateGO.setLanguageMapping({
       'zh': 'zh-TW'
     });
-    let space = document.createElement('div');
+    const space = document.createElement('div');
     space.className = 'ttb-space';
     document.body.appendChild(space);
 
@@ -74,11 +74,11 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
   }
 
   public openOrClose(e) {
-    let button = e.target;
-    let toolbar = this.elementRef.nativeElement;
+    const button = e.target;
+    const toolbar = this.elementRef.nativeElement;
     if (this.showToolbar) {
       this.showToolbar = false;
-      let w = toolbar.offsetWidth - button.offsetWidth - 15;
+      const w = toolbar.offsetWidth - button.offsetWidth - 15;
       toolbar.style.transform = `translateX(-${w}px)`;
     } else {
       this.showToolbar = true;

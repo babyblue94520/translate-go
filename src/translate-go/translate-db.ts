@@ -23,9 +23,9 @@ export default class TranslateDB {
   private cacheResult: ResolvedCache = {};
 
   public load(language: string, source: TranslateSource, group: string) {
-    let target = this.getSource(group, language);
-    let notFound = this.getNotFoundSource(language);
-    for (let key in source) {
+    const target = this.getSource(group, language);
+    const notFound = this.getNotFoundSource(language);
+    for (const key in source) {
       target[key] = source[key];
       delete notFound[key];
     }
@@ -48,10 +48,10 @@ export default class TranslateDB {
     }
     if (key.indexOf('{') == -1) { return key; }
 
-    let result = group ? this.resolve(key, args, language, group) : this.resolveAll(key, args, language);
+    const result = group ? this.resolve(key, args, language, group) : this.resolveAll(key, args, language);
     if (result.misses.length > 0) {
-      let notFound = this.getNotFoundSource(language);
-      for (let name of result.misses) {
+      const notFound = this.getNotFoundSource(language);
+      for (const name of result.misses) {
         notFound[name] = name;
       }
     }
@@ -82,7 +82,7 @@ export default class TranslateDB {
 
   private updateGroups() {
     this.groups.length = 0;
-    for (let group in this.groupSource) {
+    for (const group in this.groupSource) {
       this.groups.push(group);
     }
     this.groups.sort();
@@ -92,9 +92,9 @@ export default class TranslateDB {
    * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到
    */
   private resolveAll(key: string, args: TranslateArgs, language: string): Resolved {
-    let misses = [];
-    for (let group in this.groupSource) {
-      let result = this.resolve(key, args, language, group);
+    const misses = [];
+    for (const group in this.groupSource) {
+      const result = this.resolve(key, args, language, group);
       if (result.text != key) return result;
       misses.push(...result.misses);
     }
@@ -102,15 +102,15 @@ export default class TranslateDB {
   }
 
   private resolve(key: string, args: TranslateArgs, language: string, group: string): Resolved {
-    let cache = this.getCache(group, language);
-    let cached = cache[key];
+    const cache = this.getCache(group, language);
+    const cached = cache[key];
     if (cached && !cached.names.some(name => args[name] != undefined)) { return cached; }
 
-    let source = this.groupSource[group]?.[language] || {};
-    let result: Resolved = { text: key, names: [], misses: [] };
+    const source = this.groupSource[group]?.[language] || {};
+    const result: Resolved = { text: key, names: [], misses: [] };
     let useArgs = false;
     // 已展開過的巢狀 key，避免循環參照
-    let expanded = {};
+    const expanded = {};
     let nestedNames: string[];
     do {
       nestedNames = [];
@@ -132,7 +132,7 @@ export default class TranslateDB {
         }
         return prefix + text;
       });
-      for (let name of nestedNames) {
+      for (const name of nestedNames) {
         expanded[name] = true;
       }
     } while (nestedNames.length > 0);
@@ -144,12 +144,12 @@ export default class TranslateDB {
   }
 
   private getCache(group: string, language: string): { [key: string]: Resolved } {
-    let temp = (this.cacheResult[group] || (this.cacheResult[group] = {}));
+    const temp = (this.cacheResult[group] || (this.cacheResult[group] = {}));
     return temp[language] || (temp[language] = {});
   }
 
   private getSource(group: string, language: string): TranslateSource {
-    let temp = (this.groupSource[group] || (this.groupSource[group] = {}));
+    const temp = (this.groupSource[group] || (this.groupSource[group] = {}));
     return temp[language] || (temp[language] = {});
   }
 

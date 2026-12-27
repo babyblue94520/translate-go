@@ -47,10 +47,10 @@ export default class TranslateGO {
    */
   public setLanguageMapping(mapping: { [key: string]: string }): void {
     if (!mapping) return;
-    for (let key in mapping) {
+    for (const key in mapping) {
       this.languageMapping[key] = mapping[key];
     }
-    let language = this.languageMapping[this.language] || this.language;
+    const language = this.languageMapping[this.language] || this.language;
     if (this.language != language) {
       this.translate(language);
     }
@@ -83,7 +83,7 @@ export default class TranslateGO {
   }
 
   public loadAll(languageSource: TranslateLanguageSource, group?: string) {
-    for (let language in languageSource) {
+    for (const language in languageSource) {
       this.doLoad(language, languageSource[language], group);
     }
     this.afterLoad();
@@ -91,8 +91,8 @@ export default class TranslateGO {
 
   private afterLoad() {
     // 對應的語系可能在 setLanguageMapping 之後才載入
-    let language = this.languageMapping[this.language];
-    let change = language && language != this.language && this.languages.indexOf(language) != -1;
+    const language = this.languageMapping[this.language];
+    const change = language && language != this.language && this.languages.indexOf(language) != -1;
     if (change) {
       this.language = language;
     }
@@ -190,12 +190,12 @@ export default class TranslateGO {
   }
 
   private mutationObserverHandler(mutations: MutationRecord[]) {
-    let map = new Map<Node, TranslateNode>();
-    let scans = new Set<Node>();
-    let ignores = new Set<Node>();
+    const map = new Map<Node, TranslateNode>();
+    const scans = new Set<Node>();
+    const ignores = new Set<Node>();
     let removed = false;
     mutations.forEach((mutation) => {
-      let target = mutation.target;
+      const target = mutation.target;
       switch (mutation.type) {
         case 'attributes':
           switch (mutation.attributeName.toLowerCase()) {
@@ -293,7 +293,7 @@ export default class TranslateGO {
    */
   private scanValue(target: Node, map: Map<Node, TranslateNode>) {
     if (!(target instanceof HTMLInputElement) || !target.isConnected || this.ignore(target)) { return; }
-    let key = target.type == 'submit' ? target.getAttribute(TranslateConst.TranslateKey) : '';
+    const key = target.type == 'submit' ? target.getAttribute(TranslateConst.TranslateKey) : '';
     this.addNode(new TranslateNodeSubmit(this, target, this.findGroup(target), key), map);
   }
 
@@ -303,8 +303,8 @@ export default class TranslateGO {
       this.scanText(node, map);
     } else if (node.nodeType == 1) {
       if (this.ignore(node)) { return; }
-      let element = <HTMLElement>node;
-      let key = element.getAttribute(TranslateConst.TranslateKey);
+      const element = <HTMLElement>node;
+      const key = element.getAttribute(TranslateConst.TranslateKey);
       if (element instanceof HTMLInputElement) {
         if (
           element.tagName == 'INPUT'
@@ -330,7 +330,7 @@ export default class TranslateGO {
   }
 
   private scanText(node: Text, map?: Map<Node, TranslateNode>) {
-    let parent = this.getParent(node);
+    const parent = this.getParent(node);
     if (parent.getAttribute(TranslateConst.TranslateKey)) {
       // 由指定 key 的 Element 整個處理
       this.scan(parent, map);
@@ -362,13 +362,13 @@ export default class TranslateGO {
         return false;
       }
       if (node.nodeType == 1) {
-        let element = <HTMLElement>node;
+        const element = <HTMLElement>node;
         if (TranslateConst.IgnoreTagArray[element.tagName]) {
           return true;
         }
-        let value = element.getAttribute(TranslateConst.IgnoreAttributeName);
+        const value = element.getAttribute(TranslateConst.IgnoreAttributeName);
         if (value == undefined || value == 'false') {
-          let ignore = this.ignore(this.getParent(element));
+          const ignore = this.ignore(this.getParent(element));
           if (ignore) {
             this.ignoreMap.set(element, true);
           } else {
@@ -386,7 +386,7 @@ export default class TranslateGO {
 
   private findGroup(element: HTMLElement): string {
     while (element && element != document.documentElement) {
-      let group = element.getAttribute(TranslateConst.TranslateGroup);
+      const group = element.getAttribute(TranslateConst.TranslateGroup);
       if (group) {
         return group;
       }
@@ -412,7 +412,7 @@ export default class TranslateGO {
     if (force) {
       this.db.clearCache();
     }
-    let t = Date.now();
+    const t = Date.now();
     map.forEach((v, k, m) => {
       if (v.alive()) {
         v.translate();
@@ -431,14 +431,14 @@ export default class TranslateGO {
   }
 
   private doClearRemoveNode = () => {
-    let ignoreSize = this.ignoreMap.size;
+    const ignoreSize = this.ignoreMap.size;
     this.ignoreMap.forEach((v, k, m) => {
       if (!k.isConnected) {
         m.delete(k);
       }
     });
 
-    let translateSize = this.translateGroupMap.size;
+    const translateSize = this.translateGroupMap.size;
     this.translateGroupMap.forEach((v, k, m) => {
       if (!k.isConnected) {
         m.delete(k);

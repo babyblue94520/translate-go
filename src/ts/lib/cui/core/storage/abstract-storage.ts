@@ -7,7 +7,7 @@ export abstract class AbstractStroage {
     protected static timeout = 60 * 60 * 1000;
 
     public static isExist(key: string): boolean {
-        let storage = this.storage[key];
+        const storage = this.storage[key];
         return storage != undefined;
     }
 
@@ -16,7 +16,7 @@ export abstract class AbstractStroage {
      * @param key
      */
     public static get(key: string, timeout: boolean = true): any {
-        let storage = this.storage[key];
+        const storage = this.storage[key];
         if (storage) {
             if (timeout) {
                 this.refreshTime(key);
@@ -48,7 +48,7 @@ export abstract class AbstractStroage {
      * @param key
      */
     public static getNoParse(key: string, timeout: boolean = true): any {
-        let storage = this.storage[key];
+        const storage = this.storage[key];
         if (storage) {
             if (timeout) {
                 this.refreshTime(key);
@@ -80,12 +80,12 @@ export abstract class AbstractStroage {
      * @param key
      */
     public static isTimeout(key: string) {
-        let dataTime = this.getTime(key);
+        const dataTime = this.getTime(key);
         if (!dataTime) {
             this.clean(key);
             return true;
         }
-        let checkTime = new Date().getTime() - this.timeout;
+        const checkTime = new Date().getTime() - this.timeout;
         if ((checkTime - dataTime) >= 0) {
             this.clean(key);
             return true;

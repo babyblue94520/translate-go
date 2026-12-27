@@ -77,7 +77,7 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
   }
 
   public addLanguage() {
-    let language = this.newLanguage, languages = this.languages;
+    const language = this.newLanguage, languages = this.languages;
     if (!language || languages.indexOf(language) > -1) {
       return;
     }
@@ -85,8 +85,8 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
   }
 
   public removeLanguage(language: string) {
-    let languages = this.languages;
-    let index = languages.indexOf(language);
+    const languages = this.languages;
+    const index = languages.indexOf(language);
     if (index == -1) return;
     if (!window.confirm(`${this.translateGO.get('{SureDelete}')} '${language}'?`)) {
       return;
@@ -99,7 +99,7 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
   }
 
   public addGroup() {
-    let group = this.newGroup;
+    const group = this.newGroup;
     if (this.groups.indexOf(group) != -1) {
       alert(group + ' does exist!');
       return;
@@ -127,7 +127,7 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
     if (!window.confirm(`${this.translateGO.get('{SureDelete}')} '${group}'?`)) {
       return;
     }
-    let index = this.groups.indexOf(group);
+    const index = this.groups.indexOf(group);
     if (index == -1) return;
     this.translateGO.removeLanguageSource(group);
   }
@@ -138,7 +138,7 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
 
   public importSource = toTookTimeFn((group: string, sourceFiles: TranslateFile[]) => {
     this.prepardActiveGroup = group;
-    for (let file of sourceFiles) {
+    for (const file of sourceFiles) {
       this.translateGO.load(file.language, JSON.parse(file.content), group);
     }
   });
@@ -147,9 +147,9 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
   @TookTime
   public init() {
     this.cdf.markForCheck();
-    let groups = this.translateGO.getGroups();
+    const groups = this.translateGO.getGroups();
     this.groups.length = 0;
-    for (let i in groups) {
+    for (const i in groups) {
       this.groups[i] = groups[i];
     }
     this.languages = this.translateGO.getLanguages();

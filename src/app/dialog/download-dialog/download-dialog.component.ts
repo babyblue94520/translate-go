@@ -69,7 +69,7 @@ export class DownloadDialogComponent {
 
   public download() {
     this.doDownload(this.keyFile.name, new Blob([this.keyFile.content], { type: 'application/javascript' }));
-    for (let file of this.languageFiles) {
+    for (const file of this.languageFiles) {
       this.doDownload(file.name, new Blob([file.content], { type: 'application/javascript' }));
     }
   }
@@ -84,10 +84,10 @@ export class DownloadDialogComponent {
 
   private buildKeyFile(group: string, keyVarable?: string): TranslateFile {
     this.keyVarable = keyVarable || group[0].toUpperCase() + group.substring(1) + 'Key';
-    let keys = [`export default class ${this.keyVarable} {`];
-    let records = this.records;
-    for (let record of records) {
-      let value = record[this.key];
+    const keys = [`export default class ${this.keyVarable} {`];
+    const records = this.records;
+    for (const record of records) {
+      const value = record[this.key];
       keys.push(`  /** ${record[this.language]}*/`);
       keys.push(`  static readonly ${value} = '{${value}}';`);
     }
@@ -100,18 +100,18 @@ export class DownloadDialogComponent {
   }
 
   private buildLanguageFiles(group: string): TranslateFile[] {
-    let files: TranslateFile[] = [];
-    let jsons = {};
-    let records = this.records;
-    let languages = this.languages;
-    for (let record of records) {
+    const files: TranslateFile[] = [];
+    const jsons = {};
+    const records = this.records;
+    const languages = this.languages;
+    for (const record of records) {
       let value = record[this.key];
-      for (let language of languages) {
+      for (const language of languages) {
         value = record[language];
         (jsons[language] || (jsons[language] = {}))[record.key] = value;
       }
     }
-    for (let language of languages) {
+    for (const language of languages) {
       files.push({
         name: `${group}.${language}.json`
         , language: language

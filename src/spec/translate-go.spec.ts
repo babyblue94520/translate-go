@@ -70,7 +70,7 @@ describe('TranslateGO', () => {
 
   describe('language', () => {
     it('applies a mapping that was set before the source is loaded', () => {
-      let other = new TranslateGO();
+      const other = new TranslateGO();
       let changed = 0;
       other.addEventListener(TranslateEvent.LanguageChanged, () => changed++);
       other.setLanguageMapping({ [navigator.language]: 'xx' });
@@ -111,15 +111,15 @@ describe('TranslateGO', () => {
     });
 
     it('translates a key loaded after the text was already seen', async () => {
-      let el = await render('<p>{Late}</p>');
+      const el = await render('<p>{Late}</p>');
       expect(el.textContent).toBe('{Late}');
       go.load('en', { Late: 'late' }, 'main');
       expect(el.textContent).toBe('late');
     });
 
     it('keeps siblings inserted before a translated text', async () => {
-      let el = await render('<p>{A}</p>');
-      let span = document.createElement('span');
+      const el = await render('<p>{A}</p>');
+      const span = document.createElement('span');
       span.textContent = 'keep';
       el.insertBefore(span, el.firstChild);
       await flush();
@@ -129,8 +129,8 @@ describe('TranslateGO', () => {
     });
 
     it('keeps framework comment anchors', async () => {
-      let el = await render('<p><!--anchor-->{A}</p>');
-      let anchor = el.firstChild;
+      const el = await render('<p><!--anchor-->{A}</p>');
+      const anchor = el.firstChild;
       el.insertBefore(document.createElement('b'), anchor);
       await flush();
       go.translate('zh-TW');
@@ -139,7 +139,7 @@ describe('TranslateGO', () => {
     });
 
     it('does not bring back a removed text', async () => {
-      let el = await render('<p>{A}</p>');
+      const el = await render('<p>{A}</p>');
       el.firstChild.remove();
       await flush();
       go.translate('zh-TW');
@@ -147,7 +147,7 @@ describe('TranslateGO', () => {
     });
 
     it('translates changed text data', async () => {
-      let el = await render('<p>{A}</p>');
+      const el = await render('<p>{A}</p>');
       (el.firstChild as Text).data = '{B}';
       await flush();
       expect(el.textContent).toBe('b-en');
@@ -156,7 +156,7 @@ describe('TranslateGO', () => {
     });
 
     it('follows a changed translateKey', async () => {
-      let el = await render('<p translateKey="{A}">x</p>');
+      const el = await render('<p translateKey="{A}">x</p>');
       el.setAttribute('translateKey', '{B}');
       await flush();
       expect(el.textContent).toBe('b-en');
@@ -165,13 +165,13 @@ describe('TranslateGO', () => {
     });
 
     it('survives value and type changes on elements that are not inputs', async () => {
-      let errors = [];
-      let onError = window.onerror;
+      const errors = [];
+      const onError = window.onerror;
       window.onerror = (message) => { errors.push(message); return true; };
       await render('<progress max="9"></progress><div></div>');
       box.querySelector('progress').setAttribute('value', '3');
       box.querySelector('div').setAttribute('value', '3');
-      let p = document.createElement('p');
+      const p = document.createElement('p');
       p.textContent = '{A}';
       box.appendChild(p);
       await flush();
@@ -182,7 +182,7 @@ describe('TranslateGO', () => {
 
     it('translates a changed submit value unless it is ignored', async () => {
       await render('<input type="submit" value="x"><div notTranslate><input type="submit" value="x"></div>');
-      let inputs = box.querySelectorAll('input');
+      const inputs = box.querySelectorAll('input');
       inputs.forEach(input => input.setAttribute('value', '{A}'));
       await flush();
       expect(inputs[0].value).toBe('a-en');
@@ -190,7 +190,7 @@ describe('TranslateGO', () => {
     });
 
     it('follows notTranslate being added and removed', async () => {
-      let el = await render('<div><p>{A}</p></div>');
+      const el = await render('<div><p>{A}</p></div>');
       el.setAttribute('notTranslate', '');
       await flush();
       go.translate('zh-TW');
@@ -204,7 +204,7 @@ describe('TranslateGO', () => {
     });
 
     it('translates an element that was detached while being scanned', async () => {
-      let el = document.createElement('div');
+      const el = document.createElement('div');
       box.appendChild(el);
       el.innerHTML = '<p>{A}</p>';
       el.remove();
@@ -224,7 +224,7 @@ describe('TranslateGO', () => {
     });
 
     it('releases detached nodes', async () => {
-      let before = (go as any).nodeMap.size;
+      const before = (go as any).nodeMap.size;
       await render('<p>{A}</p>');
       expect((go as any).nodeMap.size).toBe(before + 1);
       box.innerHTML = '';
@@ -234,9 +234,9 @@ describe('TranslateGO', () => {
     });
 
     it('scans only what was added', async () => {
-      let scan = spyOn(go as any, 'scanText').and.callThrough();
+      const scan = spyOn(go as any, 'scanText').and.callThrough();
       for (let i = 0; i < 200; i++) {
-        let p = document.createElement('p');
+        const p = document.createElement('p');
         p.textContent = '{A}';
         box.appendChild(p);
       }

@@ -3,9 +3,9 @@ export function TookTime(target, name: string, descriptor: PropertyDescriptor) {
   if (descriptor === undefined) {
     descriptor = Object.getOwnPropertyDescriptor(target, name);
   }
-  let method = descriptor.value;
+  const method = descriptor.value;
   descriptor.value = function (...args) {
-    let t = Date.now();
+    const t = Date.now();
     try {
       return method.apply(this, args);
     } finally {
@@ -17,7 +17,7 @@ export function TookTime(target, name: string, descriptor: PropertyDescriptor) {
 
 export function toTookTimeFn<T extends Function>(fn: T, ms: number = 0): T {
   return <any>function (...args) {
-    let t = Date.now();
+    const t = Date.now();
     try {
       return fn.apply(this, args);
     } finally {
