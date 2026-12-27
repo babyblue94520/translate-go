@@ -3,11 +3,11 @@ export class ListenerContainer {
         this.listenerMap = new Map();
         this.listeners = [];
     }
-    addListener(listener, target = window) {
+    addListener(listener, target = globalThis) {
         if (this.listenerMap.get(listener)) {
             return;
         }
-        let data = {
+        const data = {
             target: target,
             listener: listener,
             once: false,
@@ -16,11 +16,11 @@ export class ListenerContainer {
         this.listenerMap.set(listener, data);
         return listener;
     }
-    addOnceListener(listener, target = window) {
+    addOnceListener(listener, target = globalThis) {
         if (this.listenerMap.get(listener)) {
             return;
         }
-        let data = {
+        const data = {
             target: target,
             listener: listener,
             once: true,
@@ -49,7 +49,7 @@ export class ListenerContainer {
     dispatchIgnoreTarget(target, ...args) {
         if (this.listeners.length == 0)
             return;
-        let results = [];
+        const results = [];
         this.listeners.forEach((data, i) => {
             try {
                 if (target == (data === null || data === void 0 ? void 0 : data.target))

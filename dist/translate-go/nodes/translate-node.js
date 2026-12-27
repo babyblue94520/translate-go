@@ -1,10 +1,10 @@
 export default class TranslateNode {
-    constructor(translateGo, node, group, key = '', index = -1) {
+    constructor(translateGo, node, group, key = '', textNode) {
         this.translateGo = translateGo;
         this.node = node;
         this.group = group;
-        this.index = index;
-        this.source = {};
+        this.textNode = textNode;
+        this.specifiedKey = !!key;
         this.key = key ? key : this.initKey().trim();
         this.originValue = this.getValue();
     }
@@ -12,14 +12,34 @@ export default class TranslateNode {
         return this.key;
     }
     getNode() {
-        var _a;
-        return ((_a = this.node.childNodes) === null || _a === void 0 ? void 0 : _a.item(this.index)) || this.node;
+        return this.textNode || this.node;
+    }
+    /**
+     * 重新掃描到已翻譯的節點時，沿用未翻譯前的值
+     * @returns 是否沿用
+     */
+    inherit(prev) {
+        if (!prev || !prev.isTranslated()) {
+            return false;
+        }
+        this.originValue = prev.originValue;
+        this.translatedValue = prev.translatedValue;
+        if (!this.specifiedKey) {
+            this.key = this.originValue.trim();
+        }
+        return true;
+    }
+    /**
+     * 目前的值是否仍為翻譯後寫入的值，false 代表已被程式改成其它內容
+     */
+    isTranslated() {
+        return this.translatedValue != undefined && this.translatedValue == this.getValue();
     }
     match() {
         return this.key != this.getTranslateText();
     }
     translate() {
-        let text = this.getTranslateText();
+        const text = this.getTranslateText();
         if (text) {
             if (this.getValue() != text) {
                 this.setValue(text);
@@ -28,30 +48,28 @@ export default class TranslateNode {
         else {
             this.setValue(this.originValue);
         }
+        this.translatedValue = this.getValue();
         return text;
     }
     getTranslateText() {
         if (this.key.length == 0) {
             return this.key;
         }
-        let args = {};
-        for (let name of this.node.getAttributeNames()) {
+        const args = {};
+        for (const name of this.node.getAttributeNames()) {
             args[name] = this.node.getAttribute(name);
         }
-        let language = this.translateGo.getLanguage();
-        let text = this.translateGo.get(this.key, args, language, this.group);
-        if (text) {
-            this.source[language] = text;
-        }
-        return text;
+        return this.translateGo.get(this.key, args, this.translateGo.getLanguage(), this.group);
     }
     alive() {
-        if (this.node.isConnected) {
-            return true;
-        }
-        return false;
+        return this.getNode().isConnected;
     }
+    /**
+     * 還原成未翻譯的值，已被程式改成其它內容時不覆蓋
+     */
     destroy() {
-        this.setValue(this.originValue);
+        if (this.isTranslated()) {
+            this.setValue(this.originValue);
+        }
     }
 }

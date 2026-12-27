@@ -8,14 +8,14 @@ export function Delay(ms = 0, interval = 0) {
         if (!descriptor) {
             descriptor = Object.getOwnPropertyDescriptor(target, name);
         }
-        let timerName = `__delay_${name}`;
-        let method = descriptor.value;
-        let scope = {
+        const timerName = `__delay_${name}`;
+        const method = descriptor.value;
+        const scope = {
             ms: ms,
             interval: interval,
             callFn: function (ms, args) {
                 clearTimeout(this[timerName]);
-                let timer = this[timerName] = setTimeout(() => {
+                const timer = this[timerName] = setTimeout(() => {
                     method.apply(this, args);
                 }, ms);
                 return timer;
@@ -29,7 +29,7 @@ export function Delay(ms = 0, interval = 0) {
 }
 export function toDelayFn(fn, ms = 0, interval = 0) {
     let timer;
-    let scope = {
+    const scope = {
         ms: ms,
         interval: interval,
         callFn: function (ms, args) {
@@ -47,7 +47,7 @@ export function toDelayFn(fn, ms = 0, interval = 0) {
 function runner(scope, args) {
     let ms = scope.ms;
     if (scope.interval > 0) {
-        let now = Date.now();
+        const now = Date.now();
         if (!scope.time) {
             scope.time = now + scope.interval;
         }
