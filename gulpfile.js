@@ -21,4 +21,9 @@ gulp.task('css', function () {
     .pipe(gulp.dest('./dist/lib/'));
 });
 
-gulp.task('default',  gulp.series('concat','css'));
+gulp.task('demo', function () {
+  return gulp.src('./src/demo.html')
+    .pipe(gulp.dest('./dist/lib/'));
+});
+
+gulp.task('default',  gulp.series('concat','css','demo'));

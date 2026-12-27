@@ -28,18 +28,15 @@
     "ng": "ng",
     "build": "ng build --base-href /translate-go/dist/",
     "build:prod": "ng build --configuration production --base-href /translate-go/dist/",
-    "lib:js": "esbuild src/translate-go/lib.ts --bundle --format=iife --global-name=TranslateModule --target=es2017 --tsconfig=src/translate-go/tsconfig.go.json --outfile=dist/lib/translate-go.js",
-    "lib:min": "esbuild src/translate-go/lib.ts --bundle --format=iife --global-name=TranslateModule --target=es2017 --tsconfig=src/translate-go/tsconfig.go.json --minify --outfile=dist/lib/translate-go.min.js",
-    "lib:demo": "node lib.copy.js",
+    "lib": "esbuild src/translate-go/lib.ts --bundle --format=iife --global-name=TranslateModule --target=es2017 --tsconfig=src/translate-go/tsconfig.go.json --minify --outfile=dist/lib/translate-go.min.js",
     "start": "ng serve --port 4300",
     "toolbar": "gulp",
     "go": "tsc -p src/translate-go/tsconfig.go.json",
-    "lib": "npm run lib:js && npm run lib:min && npm run lib:demo",
     "package": "npm run build:prod && npm run toolbar && npm run lib && npm run go",
     "deploy": "npm run package && npm publish",
-    "test": "ng test"
+    "test": "ng test",
+    "lint": "eslint src"
   },
-  "private": false,
   "dependencies": {
     "tslib": "^2.0.0"
   },
@@ -53,20 +50,23 @@
     "@angular/core": "^22.3.4",
     "@angular/elements": "^22.3.4",
     "@angular/forms": "^22.3.4",
-    "@angular/language-service": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
+    "@eslint/js": "^10.0.1",
     "@types/jasmine": "~4.3.0",
+    "angular-eslint": "^22.9.0",
     "document-register-element": "^1.14.10",
     "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
     "gulp": "^4.0.2",
     "gulp-concat": "^2.6.1",
     "jasmine-core": "~4.5.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.1.0",
-    "karma-coverage-istanbul-reporter": "~3.0.2",
+    "karma-coverage": "~2.2.0",
     "karma-jasmine": "~4.0.0",
     "karma-jasmine-html-reporter": "^1.5.0",
     "rxjs": "^6.6.7",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

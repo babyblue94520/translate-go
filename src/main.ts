@@ -1,14 +1,9 @@
 
-import { enableProdMode, provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { createCustomElement } from '@angular/elements';
 import { createApplication } from '@angular/platform-browser';
 import { AppComponent } from 'app/app.component';
 import { TranslateToolbar } from 'translate-go/interface';
-import { environment } from './environments/environment';
-
-if (environment.production) {
-  enableProdMode();
-}
 
 function loadApp() {
   createApplication({

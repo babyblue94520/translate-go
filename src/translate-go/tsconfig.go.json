@@ -1,9 +1,7 @@
 {
-  "compileOnSave": false,
   "compilerOptions": {
     "rootDir": "../",
     "outDir": "../../dist",
-    "sourceMap": false,
     "declaration": true,
     "module": "ESNext",
     "moduleResolution": "bundler",

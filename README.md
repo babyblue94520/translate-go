@@ -291,5 +291,6 @@ translateGO.getNotFoundKeys();
 |---|---|
 | `npm start` | 啟動示範頁 http://localhost:4300 |
 | `npm test` | 執行測試 |
-| `npm run lib` | 產生 `dist/lib/translate-go.js`、`translate-go.min.js` 與 `demo.html` |
+| `npm run lint` | 檢查程式碼，只列出問題，不修改檔案 |
+| `npm run lib` | 產生 `dist/lib/translate-go.min.js` |
 | `npm run package` | 產生所有發佈檔案 |
