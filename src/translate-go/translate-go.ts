@@ -68,22 +68,39 @@ export default class TranslateGO {
     if (!language) return;
     if (!force && this.language == language) return;
     this.language = language;
+    this.flushMutations();
+    if (this.scanning) {
+      // 原語系沒有翻譯的文字不在 nodeMap，須重新掃描
+      this.scanDocument();
+    }
     this.doTranslate(this.nodeMap, force);
     this.listeners.dispatch(TranslateEvent.LanguageChanged);
   }
 
   public load(language: string, source: TranslateSource, group?: string) {
     this.doLoad(language, source, group);
-    this.doStart();
-    this.listeners.dispatch(TranslateEvent.SourceChanged);
+    this.afterLoad();
   }
 
   public loadAll(languageSource: TranslateLanguageSource, group?: string) {
     for (let language in languageSource) {
       this.doLoad(language, languageSource[language], group);
     }
+    this.afterLoad();
+  }
+
+  private afterLoad() {
+    // 對應的語系可能在 setLanguageMapping 之後才載入
+    let language = this.languageMapping[this.language];
+    let change = language && language != this.language && this.languages.indexOf(language) != -1;
+    if (change) {
+      this.language = language;
+    }
     this.doStart();
     this.listeners.dispatch(TranslateEvent.SourceChanged);
+    if (change) {
+      this.listeners.dispatch(TranslateEvent.LanguageChanged);
+    }
   }
 
   private doLoad(language: string, source: TranslateSource, group: string = TranslateConst.DefaultGroup) {
@@ -153,34 +170,100 @@ export default class TranslateGO {
   }
 
   private doStart() {
+    this.flushMutations();
     this.removeEvents();
     this.scanning = true;
+    this.scanDocument();
+    this.doTranslate(this.nodeMap, true);
+  }
+
+  private scanDocument() {
     this.scan(document.head);
     this.scan(document.body);
-    this.doTranslate(this.nodeMap, true);
+  }
+
+  /**
+   * disconnect 會捨棄尚未處理的異動，須先處理
+   */
+  private flushMutations() {
+    this.mutationObserverHandler(this.mutationObserver.takeRecords());
   }
 
   private mutationObserverHandler(mutations: MutationRecord[]) {
     let map = new Map<Node, TranslateNode>();
+    let scans = new Set<Node>();
+    let ignores = new Set<Node>();
+    let removed = false;
     mutations.forEach((mutation) => {
+      let target = mutation.target;
       switch (mutation.type) {
         case 'attributes':
-          this.scanAttribute(mutation.target, mutation.attributeName, map);
-          break;
-        case 'characterData':
-          if (mutation.target instanceof Text) {
-            this.scanText(mutation.target, map);
+          switch (mutation.attributeName.toLowerCase()) {
+            case TranslateConst.TranslateKey:
+              if (!(<HTMLElement>target).getAttribute(TranslateConst.TranslateKey)) {
+                this.nodeMap.delete(target);
+              }
+              scans.add(target);
+              break;
+            case TranslateConst.IgnoreAttributeName:
+              ignores.add(target);
+              scans.add(target);
+              break;
+            default:
+              this.scanValue(target, map);
           }
           break;
-        case 'childList':
-          this.scan(<HTMLElement>mutation.target, map);
+        case 'characterData':
+          scans.add(target);
           break;
+        case 'childList':
+          removed = removed || mutation.removedNodes.length > 0;
+          if ((<HTMLElement>target).getAttribute(TranslateConst.TranslateKey)) {
+            scans.add(target);
+          } else {
+            mutation.addedNodes.forEach(node => scans.add(node));
+          }
+          break;
+      }
+    });
+    this.resetIgnore(ignores);
+    scans.forEach(node => {
+      // 上層已在掃描範圍內就不用重複掃描
+      if (node.isConnected && !this.isInside(node.parentNode, scans)) {
+        this.scan(<HTMLElement>node, map);
       }
     });
     if (map.size > 0) {
       this.doTranslate(map);
+    }
+    if (map.size > 0 || removed) {
       this.clearRemoveNode();
     }
+  }
+
+  private isInside(node: Node, targets: Set<Node>): boolean {
+    for (; node; node = node.parentNode) {
+      if (targets.has(node)) { return true; }
+    }
+    return false;
+  }
+
+  /**
+   * nottranslate 異動後，重新判斷該範圍是否忽略
+   */
+  private resetIgnore(targets: Set<Node>) {
+    if (targets.size == 0) { return; }
+    [this.ignoreMap, this.translateGroupMap].forEach((map: Map<Node, any>) => {
+      map.forEach((v, k, m) => {
+        if (this.isInside(k, targets)) { m.delete(k); }
+      });
+    });
+    this.nodeMap.forEach((v, k, m) => {
+      if (k.isConnected && this.isInside(k, targets)
+        && this.ignore(k instanceof Text ? this.getParent(k) : <HTMLElement>k)) {
+        m.delete(k);
+      }
+    });
   }
 
   /**
@@ -205,38 +288,19 @@ export default class TranslateGO {
     this.mutationObserver.disconnect();
   }
 
-  private scanAttribute(target, key: string, map?: Map<Node, TranslateNode>) {
-    key = key.toLowerCase();
-    switch (key) {
-      case TranslateConst.TranslateKey:
-        let value = target.getAttribute(key);
-        let translateNode: TranslateNode;
-        if (target instanceof HTMLInputElement) {
-          translateNode = new TranslateNodeSubmit(this, target, value);
-          this.addNode(translateNode, map);
-        } else {
-          translateNode = new TranslateNodeText(this, target, value);
-          this.addNode(translateNode, map);
-        }
-        break;
-      case TranslateConst.IgnoreAttributeName:
-        if (target.getAttribute(TranslateConst.IgnoreAttributeName) != 'false') {
-          this.nodeMap.delete(target);
-          this.translateGroupMap.delete(target);
-          this.ignoreMap.set(target, true);
-        }
-        break;
-      case 'value':
-      case 'type':
-        this.addNode(new TranslateNodeSubmit(this, target, this.findGroup(target)), map);
-        break;
-    }
+  /**
+   * input 的 value 或 type 異動
+   */
+  private scanValue(target: Node, map: Map<Node, TranslateNode>) {
+    if (!(target instanceof HTMLInputElement) || !target.isConnected || this.ignore(target)) { return; }
+    let key = target.type == 'submit' ? target.getAttribute(TranslateConst.TranslateKey) : '';
+    this.addNode(new TranslateNodeSubmit(this, target, this.findGroup(target), key), map);
   }
 
-  private scan(node: HTMLElement, map?: Map<Node, TranslateNode>, index = -1) {
+  private scan(node: HTMLElement, map?: Map<Node, TranslateNode>) {
     // node is Text
     if (node instanceof Text) {
-      this.scanText(node, map, index);
+      this.scanText(node, map);
     } else if (node.nodeType == 1) {
       if (this.ignore(node)) { return; }
       let element = <HTMLElement>node;
@@ -257,27 +321,28 @@ export default class TranslateGO {
         if (key) {
           this.addNode(new TranslateNodeText(this, element, this.findGroup(element), key), map);
         } else {
-          element.childNodes.forEach((child, i) => {
-            this.scan(<HTMLElement>child, map, i);
+          element.childNodes.forEach((child) => {
+            this.scan(<HTMLElement>child, map);
           });
         }
       }
     }
   }
 
-  private scanText(node: Text, map?: Map<Node, TranslateNode>, index = -1) {
+  private scanText(node: Text, map?: Map<Node, TranslateNode>) {
     let parent = this.getParent(node);
-    if (this.ignore(parent)) { return; }
-    // node is Text
-    let key = parent.getAttribute(TranslateConst.TranslateKey);
-    if (index == -1) {
-      index = this.findIndex(parent, node);
+    if (parent.getAttribute(TranslateConst.TranslateKey)) {
+      // 由指定 key 的 Element 整個處理
+      this.scan(parent, map);
+      return;
     }
-    this.addNode(new TranslateNodeText(this, parent, this.findGroup(parent), key, index), map);
+    if (node.data.indexOf('{') == -1 || this.ignore(parent)) { return; }
+    this.addNode(new TranslateNodeText(this, parent, this.findGroup(parent), '', node), map);
   }
 
   private addNode(translateNode: TranslateNode, map?: Map<Node, TranslateNode>) {
     if (translateNode.match()) {
+      translateNode.inherit(this.nodeMap.get(translateNode.getNode()));
       this.nodeMap.set(translateNode.getNode(), translateNode);
       if (map) {
         map.set(translateNode.getNode(), translateNode);
@@ -342,17 +407,6 @@ export default class TranslateGO {
     return undefined;
   }
 
-  private findIndex(parent: Node, node: Node) {
-    let childNodes = parent.childNodes
-    for (let i = 0; i < childNodes.length; i++) {
-      let item = childNodes.item(i);
-      if (item == node) {
-        return i;
-      }
-    }
-    return -1;
-  }
-
   private doTranslate(map: Map<Node, TranslateNode>, force = false) {
     this.removeEvents();
     if (force) {
@@ -371,7 +425,7 @@ export default class TranslateGO {
     this.addEvents();
   }
 
-  @Delay(10000)
+  @Delay(10000, 30000)
   private clearRemoveNode() {
     this.doClearRemoveNode();
   }
@@ -387,6 +441,14 @@ export default class TranslateGO {
     let translateSize = this.translateGroupMap.size;
     this.translateGroupMap.forEach((v, k, m) => {
       if (!k.isConnected) {
+        m.delete(k);
+      }
+    });
+
+    // 還原後再移除，節點重新加入畫面時才能再次翻譯
+    this.nodeMap.forEach((v, k, m) => {
+      if (!v.alive()) {
+        v.destroy();
         m.delete(k);
       }
     });

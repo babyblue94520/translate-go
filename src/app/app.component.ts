@@ -1,5 +1,5 @@
-import { NgFor, NgIf } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, Input, OnDestroy, ViewChild } from '@angular/core';
+
+import { AfterViewInit, Component, ElementRef, Input, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateEvent } from 'translate-go/constant';
 import { TranslateOnSave, TranslateToolbar } from 'translate-go/interface';
@@ -14,7 +14,8 @@ import { ToolViewComponent } from './dialog/tool-view/tool-view.component';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
   standalone: true,
-  imports: [NgIf, FormsModule, NgFor, ToolViewComponent]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, ToolViewComponent]
 })
 export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar {
   public readonly ToolbarKey = ToolbarKey;
@@ -47,7 +48,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
 
     this.translateGO.addEventListener(TranslateEvent.SourceChanged, () => {
       this.languages = this.translateGO.getLanguages();
-    });
+    }, this);
     this.translateGO.loadAll(toolbarSources, this.toolbarGroup);
     this.currentLanguage = this.translateGO.getLanguage();
   }
@@ -55,7 +56,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
   ngAfterViewInit(): void {
     this.translateGO.addEventListener(TranslateEvent.LanguageChanged, () => {
       this.currentLanguage = this.translateGO.getLanguage();
-    });
+    }, this);
     this.start();
     this.openToolDialog();
   }

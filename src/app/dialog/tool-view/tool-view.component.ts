@@ -1,5 +1,5 @@
-import { NgFor } from '@angular/common';
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, ViewChild } from '@angular/core';
+
+import { AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogComponent } from 'app/app-common/component/dialog/dialog.component';
 import { TabGroupComponent } from 'app/app-common/component/tabs/tab-group/tab-group.component';
@@ -20,7 +20,8 @@ import { ToolTabComponent } from './tool-tab/tool-tab.component';
   templateUrl: './tool-view.component.html',
   styleUrls: ['./tool-view.component.scss'],
   standalone: true,
-  imports: [DialogComponent, ShrinkComponent, FormsModule, NgFor, TabGroupComponent_1, TabComponent, ToolTabComponent, ImportDialogComponent]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [DialogComponent, ShrinkComponent, FormsModule, TabGroupComponent_1, TabComponent, ToolTabComponent, ImportDialogComponent]
 })
 export class ToolViewComponent implements AfterViewInit, OnDestroy {
   public readonly ToolbarKey = ToolbarKey;
@@ -59,7 +60,7 @@ export class ToolViewComponent implements AfterViewInit, OnDestroy {
       if (this.dialog.isOpen()) {
         this.init();
       }
-    });
+    }, this);
   }
 
   ngOnDestroy() {

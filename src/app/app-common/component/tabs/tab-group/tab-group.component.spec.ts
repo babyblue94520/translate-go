@@ -1,4 +1,5 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { TabGroupComponent } from './tab-group.component';
 
@@ -6,12 +7,12 @@ describe('TabGroupComponent', () => {
   let component: TabGroupComponent;
   let fixture: ComponentFixture<TabGroupComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-    imports: [TabGroupComponent]
-})
-    .compileComponents();
-  }));
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TabGroupComponent],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TabGroupComponent);

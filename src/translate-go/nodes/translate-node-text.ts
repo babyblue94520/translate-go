@@ -1,29 +1,23 @@
 import TranslateNode from './translate-node';
 
+/**
+ * 有 textNode 時只處理該文字節點，否則處理整個 Element 的內容 (translateKey)
+ */
 export default class TranslateNodeText extends TranslateNode<HTMLElement> {
 
   protected initKey() {
-    return (<Text>this.node.childNodes?.item(this.index == -1 ? 0 : this.index))?.data || '';
+    return this.getValue();
   }
 
   protected setValue(data: string) {
-    if (this.index == -1) {
-      this.node.innerText = data;
+    if (this.textNode) {
+      this.textNode.data = data;
     } else {
-      let text = (<Text>this.node.childNodes.item(this.index));
-      if (text) {
-        if (text.nodeType == 3) {
-          text.data = data;
-        } else {
-          this.node.replaceChild(new Text(data), text);
-        }
-      } else {
-        this.node.insertBefore(new Text(data), this.node.childNodes.item(this.index - 1));
-      }
+      this.node.innerText = data;
     }
   }
 
   protected getValue(): string {
-    return (<Text>this.node.childNodes?.item(this.index))?.data || '';
+    return (this.textNode ? this.textNode.data : this.node.textContent) || '';
   }
 }

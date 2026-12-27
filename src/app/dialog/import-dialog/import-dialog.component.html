@@ -1,5 +1,5 @@
 <app-dialog #sourceDialog [windowSize]="'large'" [onClose]="onClose">
-  <ng-container *ngIf="sourceDialog.isOpen()">
+  @if (sourceDialog.isOpen()) {
     <div class="ttb-field">
       <input type="text" [(ngModel)]="group" />
       <label [innerText]="ToolbarKey.Group"></label>
@@ -20,23 +20,26 @@
       ></button>
     </div>
     <app-tab-group>
-      <app-tab *ngFor="let file of sourceFiles">
-        <div tab-label>
-          {{ file.name }}
-        </div>
-        <div class="ttb-field" style="width: 10em">
-          <select [(ngModel)]="file.language">
-            <option
-              *ngFor="let value of languages"
-              [value]="value"
-              [innerText]="value"
-            ></option>
-          </select>
-        </div>
-        <div class="ttb-field" style="height: 30em; overflow-y: auto">
-          <div [innerHTML]="jsonToHtml(file.content)"></div>
-        </div>
-      </app-tab>
+      @for (file of sourceFiles; track file) {
+        <app-tab>
+          <div tab-label>
+            {{ file.name }}
+          </div>
+          <div class="ttb-field" style="width: 10em">
+            <select [(ngModel)]="file.language">
+              @for (value of languages; track value) {
+                <option
+                  [value]="value"
+                  [innerText]="value"
+                ></option>
+              }
+            </select>
+          </div>
+          <div class="ttb-field" style="height: 30em; overflow-y: auto">
+            <div [innerHTML]="jsonToHtml(file.content)"></div>
+          </div>
+        </app-tab>
+      }
     </app-tab-group>
-  </ng-container>
+  }
 </app-dialog>

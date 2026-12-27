@@ -115,7 +115,6 @@ export class DialogComponent implements OnDestroy {
       let wrapper = this.overlay.getElement();
       this.outlet = new DomPortalOutlet(
         wrapper
-        , null
         , this.injector.get<ApplicationRef>(ApplicationRef)
         , this.injector
       );
@@ -146,6 +145,7 @@ export class DialogComponent implements OnDestroy {
   }
 
   private addImageOnload() {
+    if (!this.dialogWindow) { return; }
     let imgs = this.dialogWindow.querySelectorAll('img');
     imgs.forEach(img => {
       img.removeEventListener('load', this.onImgLoad);

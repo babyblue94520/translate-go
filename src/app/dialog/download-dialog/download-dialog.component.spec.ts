@@ -1,3 +1,4 @@
+import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DownloadDialogComponent } from './download-dialog.component';
@@ -8,9 +9,9 @@ describe('DownloadDialogComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    imports: [DownloadDialogComponent]
-})
-    .compileComponents();
+      imports: [DownloadDialogComponent],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
   });
 
   beforeEach(() => {

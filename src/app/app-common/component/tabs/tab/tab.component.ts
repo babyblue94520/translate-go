@@ -3,6 +3,7 @@ import {
   Input,
   TemplateRef,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 export interface TabCallback<T> {
@@ -12,6 +13,7 @@ export interface TabCallback<T> {
     selector: 'app-tab',
     templateUrl: './tab.component.html',
     styleUrls: ['./tab.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: true
 })
 export class TabComponent<T = any> {

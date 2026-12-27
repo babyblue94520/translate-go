@@ -3,15 +3,16 @@ import TranslateGO from "../translate-go";
 
 export default abstract class TranslateNode<T extends HTMLElement = any> {
   protected readonly key;
-  private readonly source = {};
-  private readonly originValue;
+  private originValue: string;
+  /** 翻譯後實際寫入的值 */
+  private translatedValue: string;
 
   constructor(
     private readonly translateGo: TranslateGO,
     protected readonly node: T,
     protected readonly group: string,
     key: string = '',
-    protected readonly index: number = -1
+    protected readonly textNode?: Text
   ) {
     this.key = key ? key : this.initKey().trim();
     this.originValue = this.getValue();
@@ -22,7 +23,17 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
   }
 
   public getNode(): T {
-    return <T>this.node.childNodes?.item(this.index) || this.node;
+    return <any>this.textNode || this.node;
+  }
+
+  /**
+   * 重新掃描到已翻譯的節點時，沿用未翻譯前的值
+   */
+  public inherit(prev: TranslateNode) {
+    if (prev && prev.translatedValue != undefined && prev.translatedValue == this.originValue) {
+      this.originValue = prev.originValue;
+      this.translatedValue = prev.translatedValue;
+    }
   }
 
   public match(): boolean {
@@ -38,6 +49,7 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
     } else {
       this.setValue(this.originValue);
     }
+    this.translatedValue = this.getValue();
     return text;
   }
 
@@ -47,19 +59,11 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
     for (let name of this.node.getAttributeNames()) {
       args[name] = this.node.getAttribute(name);
     }
-    let language = this.translateGo.getLanguage();
-    let text = this.translateGo.get(this.key, args, language, this.group);
-    if (text) {
-      this.source[language] = text;
-    }
-    return text;
+    return this.translateGo.get(this.key, args, this.translateGo.getLanguage(), this.group);
   }
 
   public alive(): boolean {
-    if (this.node.isConnected) {
-      return true;
-    }
-    return false;
+    return this.getNode().isConnected;
   }
 
   public destroy() {

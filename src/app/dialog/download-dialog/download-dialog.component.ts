@@ -7,7 +7,7 @@ import { TranslateFile, TranslateRecord } from 'translate-go/interface';
 import { TabComponent } from '../../app-common/component/tabs/tab/tab.component';
 import { TabGroupComponent } from '../../app-common/component/tabs/tab-group/tab-group.component';
 import { FormsModule } from '@angular/forms';
-import { NgIf, NgFor } from '@angular/common';
+
 import { DialogComponent as DialogComponent_1 } from '../../app-common/component/dialog/dialog.component';
 
 @Component({
@@ -16,7 +16,7 @@ import { DialogComponent as DialogComponent_1 } from '../../app-common/component
     styleUrls: ['./download-dialog.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
-    imports: [DialogComponent_1, NgIf, FormsModule, NgFor, TabGroupComponent, TabComponent]
+    imports: [DialogComponent_1, FormsModule, TabGroupComponent, TabComponent]
 })
 export class DownloadDialogComponent {
   public readonly ToolbarKey = ToolbarKey;

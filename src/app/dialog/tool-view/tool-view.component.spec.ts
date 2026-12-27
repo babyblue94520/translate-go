@@ -1,3 +1,4 @@
+import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ToolViewComponent } from './tool-view.component';
@@ -8,9 +9,9 @@ describe('ToolViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    imports: [ToolViewComponent]
-})
-    .compileComponents();
+      imports: [ToolViewComponent],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
   });
 
   beforeEach(() => {

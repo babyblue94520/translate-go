@@ -1,5 +1,5 @@
 
-import { enableProdMode, provideExperimentalZonelessChangeDetection } from '@angular/core';
+import { enableProdMode, provideZonelessChangeDetection } from '@angular/core';
 import { createCustomElement } from '@angular/elements';
 import { createApplication } from '@angular/platform-browser';
 import { AppComponent } from 'app/app.component';
@@ -13,7 +13,7 @@ if (environment.production) {
 function loadApp() {
   createApplication({
     providers: [
-      provideExperimentalZonelessChangeDetection()
+      provideZonelessChangeDetection()
     ]
   })
     .then((appRef) => {

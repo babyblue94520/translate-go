@@ -10,15 +10,17 @@ import {
   ViewChildren,
   ChangeDetectorRef,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
-import { NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 
 @Component({
     selector: 'app-tab-group',
     templateUrl: './tab-group.component.html',
     styleUrls: ['./tab-group.component.scss'],
     standalone: true,
-    imports: [NgFor, NgIf, NgTemplateOutlet]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [NgTemplateOutlet]
 })
 export class TabGroupComponent implements AfterViewInit, OnDestroy {
 

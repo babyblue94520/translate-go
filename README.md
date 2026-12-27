@@ -12,49 +12,47 @@
 
 ## 目的
 
-1. 
 利用TranslateGO快速搜尋需要被翻譯的文字，再利用[TranslateGO ToolBar](https://babyblue94520.github.io/translate-go/dist/)快速製作多語系JS檔、TS檔。  
 
 ## 翻譯範圍
 
 1. Text
 2. Input placeholder
-3. 
+3. Input submit
 
 ## 一. 安裝
-在自己的網站需要翻譯的頁面，增加以下程式碼：
 
 ### JavaScript
 
-直接下載，放進專案目錄。
+從 npm 套件的 `dist/lib/` 取得檔案，放進專案目錄。
 
 __一般使用__
 
-```JavaScript
-<script type="text/javascript" src="js/translate-go.min.js"></script>
-<script type="text/javascript">
-  // 預設使用語系
-  TranslateModule.translateConfig.defaultLanguage = 'zh-TW';
+```html
+<script src="js/translate-go.min.js"></script>
+<script>
   var translateGO = TranslateModule.getTranslateGO();
-  // 開始監聽
-  translateGO.start();
+  // 載入翻譯資料，載入後會自動開始監聽並翻譯畫面
+  translateGO.load('en', { Test: 'Test' });
+  translateGO.load('zh-TW', { Test: '測試' });
+  // 切換語系，只能切換到已載入的語系
+  translateGO.translate('zh-TW');
 </script>
 ```
 
 __開發模式__
 
-```JavaScript
-<script type="text/javascript" src="js/translate-toolbar.js"></script>
-<script type="text/javascript">
-  // 預設使用語系
-  TranslateModule.translateConfig.defaultLanguage = 'zh-TW';
-  // 取得TranslateGO 
-  var translateGO = TranslateModule.getTranslateGO();
-  // 開始監聽
-  translateGO.start();
-  // 產生translate-toolbar element
-  let toolbar = docuemnt.createElement('translate-toolbar');
-  document.body.appendChild(toolbar);
+`translate-toolbar.js` 已包含 TranslateGO，並提供全域的 `getTranslateGO()`。放在 `</body>` 之前：
+
+```html
+<link rel="stylesheet" href="css/translate-toolbar.css">
+<script src="js/translate-toolbar.js"></script>
+<script>
+  var translateGO = getTranslateGO();
+  translateGO.load('zh-TW', { Test: '測試' });
+  translateGO.translate('zh-TW');
+  // 產生 translate-toolbar element
+  document.body.appendChild(document.createElement('translate-toolbar'));
 </script>
 ```
 
@@ -68,59 +66,53 @@ npm install translate-go@latest
 
 __一般使用__
 
-__任意開始 *.ts__ ex: app.module.ts
+在啟動時執行的 *.ts，例如 main.ts：
 
 ```TypeScript
-import { getTranslateGO,translateConfig } from 'translate-go';
+import { getTranslateGO } from 'translate-go';
 
-// 預設使用語系
-translateConfig.defaultLanguage = 'zh-TW';
-let translateGO = getTranslateGO();
-// 開始監聽
-translateGO.start();
+const translateGO = getTranslateGO();
+translateGO.load('zh-TW', { Test: '測試' });
+translateGO.translate('zh-TW');
 ```
 
 __開發模式__
 
-__angular.json__
+在 __angular.json__ 加入工具列，正式環境要清空：
 
 ```json
 {
   "architect": {
     "build": {
-      "scripts": [{
-        "input": "node_modules/translate-go/lib/translate-toolbar.js"
-      }]
+      "options": {
+        "styles": ["node_modules/translate-go/dist/lib/translate-toolbar.css"],
+        "scripts": ["node_modules/translate-go/dist/lib/translate-toolbar.js"]
+      },
+      "configurations": {
+        "production": {
+          "styles": [],
+          "scripts": []
+        }
+      }
     }
   }
 }
 ```
 
-__切記正式環境設定要移除 scripts__
-
-```json
-{
-  "configurations": {
-    "production": {
-      "scripts": []
-    }
-  }
-}
-```
-
-__任意開始 *.ts__ ex: app.module.ts
+專案原本的 `styles`、`scripts` 要保留在兩邊的設定中。接著產生工具列：
 
 ```TypeScript
-import { getTranslateGO,translateConfig } from 'translate-go';
+document.body.appendChild(document.createElement('translate-toolbar'));
+```
 
-// 預設使用語系
-translateConfig.defaultLanguage = 'zh-TW';
-// 取得TranslateGO 
-let translateGO = getTranslateGO();
-// 開始監聽
-translateGO.start();
-// 產生translate-toolbar element
-document.body.appendChild(docuemnt.createElement('translate-toolbar'));
+### 預設語系
+
+預設使用瀏覽器的語系 (`navigator.language`)。載入翻譯資料後，用 `translate()` 指定語系。
+
+瀏覽器的語系與翻譯資料的語系代碼不同時，可以設定對應：
+
+```TypeScript
+translateGO.setLanguageMapping({ 'zh': 'zh-TW', 'en-US': 'en' });
 ```
 
 ## 二. 翻譯工具列  
@@ -130,10 +122,10 @@ document.body.appendChild(docuemnt.createElement('translate-toolbar'));
 1. __▶ Start__:  
 	* 開始監聽DOM insert、modify和remove事件並翻譯。
 
-2. __● Stop__:  
+2. __■ Stop__:  
 	* 關閉開發模式，停止蒐集無法翻譯的資料。
 	* 停止監聽DOM insert、modify和remove事件。
-  * 還原成原本未翻譯的值
+	* 還原成原本未翻譯的值
 
 3. __✎ Tool__:  
 	* 開啟編輯翻譯資料頁面。
@@ -142,49 +134,32 @@ document.body.appendChild(docuemnt.createElement('translate-toolbar'));
 	* 列出目前有的翻譯資料語系，切換可轉換語系。
 
 5. __❱ 展開__:  
-	* 列出目前有的翻譯資料語系，切換可轉換語系。
+	* 展開工具列。
 
 6. __✖ 縮小__:  
-	* 列出目前有的翻譯資料語系，切換可轉換語系。
+	* 縮小工具列。
 
 ## 三. 加載翻譯檔案
 
 加載已產生的翻譯資料，反覆搜尋是否有遺漏的。
 
-__JavaScript__
-
-```JavaScript
-<script type="text/javascript" src="js/translate-go.min.js"></script>
-<script type="text/javascript">
-  // 預設使用語系
-  translateConfig.defaultLanguage = 'zh-TW';
-  // 取得TranslateGO 
-  var translateGO = TranslateModule.getTranslateGO();
-  // 載入翻譯資料
-  translateGO.load('zh-TW',{"Test":"測試"});  
-  // 開始監聽
-  translateGO.start();
-  
-  // 其他使用方式
-  var testText = translateGO.get('{Test}');// return '測試';
-</script>
-```
-
-__TypeScript__
-
 ```TypeScript
-import { getTranslateGO,translateConfig } from 'translate-go';
+import { getTranslateGO } from 'translate-go';
 
-// 預設使用語系
-translateConfig.defaultLanguage = 'zh-TW';
-// 取得TranslateGO 
-let translateGO = getTranslateGO();
-// 載入翻譯資料
-translateGO.load('zh-TW',{"Test":"測試"});
-// 開始監聽
-translateGO.start();
-// 其他使用方式
-var testText = translateGO.get('{Test}');// return '測試';
+const translateGO = getTranslateGO();
+// 一次載入多個語系
+translateGO.loadAll({
+  'en': { Test: 'Test', Hello: 'Hello {name}' },
+  'zh-TW': { Test: '測試', Hello: '{name} 您好' }
+});
+translateGO.translate('zh-TW');
+
+// 在程式中取得翻譯
+translateGO.get('{Test}'); // '測試'
+translateGO.get('{Hello}', { name: 'Clare' }); // 'Clare 您好'
+
+// 找不到翻譯的 key
+translateGO.getNotFoundKeys();
 ```
 
 ## 四. 開始使用:
@@ -301,3 +276,20 @@ var testText = translateGO.get('{Test}');// return '測試';
       "zh":"zh-TW"
     });
     ```
+
+4. 不翻譯的區塊
+
+	```html
+	<div notTranslate>{Test}</div>
+	```
+
+## 五. 開發
+
+需要 Node.js 22.22.3、24.15 或 26 以上版本。
+
+| 指令 | 用途 |
+|---|---|
+| `npm start` | 啟動示範頁 http://localhost:4300 |
+| `npm test` | 執行測試 |
+| `npm run lib` | 產生 `dist/lib/translate-go.js`、`translate-go.min.js` 與 `demo.html` |
+| `npm run package` | 產生所有發佈檔案 |

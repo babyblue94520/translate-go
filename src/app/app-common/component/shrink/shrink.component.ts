@@ -8,7 +8,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { Async } from '@cui/core';
-import { NgIf, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 
 @Component({
     selector: 'app-shrink',
@@ -16,7 +16,7 @@ import { NgIf, NgTemplateOutlet } from '@angular/common';
     styleUrls: ['./shrink.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
-    imports: [NgIf, NgTemplateOutlet]
+    imports: [NgTemplateOutlet]
 })
 export class ShrinkComponent implements AfterViewInit {
   private timer;

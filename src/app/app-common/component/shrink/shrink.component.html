@@ -1,7 +1,9 @@
 <div class="shrink {{ shadow ? 'shrink-shadow' : '' }}" #shrink>
   <div class="shrink-header" (click)="openOrClose()">
     <div class="left">
-      <ng-container *ngIf="title">{{ title }}</ng-container>
+      @if (title) {
+        {{ title }}
+      }
       <ng-container *ngTemplateOutlet="header"></ng-container>
     </div>
     <div class="right">

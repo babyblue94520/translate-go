@@ -10,13 +10,14 @@ import { DomUtil } from 'ts/util/dom-util';
 import Loop from 'ts/util/loop';
 import { StickyTable } from 'ts/util/sticky-table';
 
-import { NgFor, NgIf } from '@angular/common';
+
 import {
   AfterViewInit, ChangeDetectorRef, Component, ElementRef,
   forwardRef,
   Input,
   OnDestroy,
-  ViewChild
+  ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DownloadDialogComponent as DownloadDialogComponent_1 } from '../../download-dialog/download-dialog.component';
@@ -31,7 +32,8 @@ import { DownloadDialogComponent as DownloadDialogComponent_1 } from '../../down
     multi: true,
   }],
   standalone: true,
-  imports: [FormsModule, NgFor, NgIf, DownloadDialogComponent_1]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormsModule, DownloadDialogComponent_1]
 })
 export class ToolTabComponent implements AfterViewInit, OnDestroy {
   public readonly ToolbarKey = ToolbarKey;
@@ -102,7 +104,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     this.translateGO.addEventListener(TranslateEvent.SourceChanged, () => {
       this.init();
-    });
+    }, this);
 
     this.stickyTable = new StickyTable(this.tableRef.nativeElement, {
       head: {
@@ -116,6 +118,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     this.translateGO.removeAllEventListener(this);
+    this.stickyTable?.destroy();
   }
 
 
@@ -234,6 +237,7 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
     });
 
     Loop.of(this.records)
+      .call(loop => this.addFilterHandler(loop))
       .call(loop => this.addUpdateAllTextHandler(loop))
       .run();
   }
@@ -258,9 +262,13 @@ export class ToolTabComponent implements AfterViewInit, OnDestroy {
     let text = this.propertyText[name] || '';
     if (!text.trim()) { return; }
     let messages = text.split(/\n-{10,}\n/);
+    // 批次編輯的內容只包含篩選後的資料
+    let index = 0;
     Loop.of(this.records)
       .handler((record, i) => {
-        record[name] = messages[i];
+        if (this.isFilter(i)) {
+          record[name] = messages[index++];
+        }
       })
       .call(loop => {
         if (name == this.key) {

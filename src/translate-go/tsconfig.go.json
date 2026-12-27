@@ -1,28 +1,20 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "rootDir": "../",
     "outDir": "../../dist",
     "sourceMap": false,
     "declaration": true,
     "module": "ESNext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
+    "strict": false,
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "es2017",
-    "typeRoots": [
-      "node_modules/@types"
-    ],
     "lib": [
       "es2017",
       "dom"
     ],
-    "baseUrl": "../../src/",
-    "plugins": [{
-        "name": "@angular/language-service"
-      },
-      {
-        "name": "tslint-language-service"
-      }
-    ]
+    "types": []
   }
 }

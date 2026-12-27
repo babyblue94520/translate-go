@@ -1,7 +1,4 @@
 node_modules
 tsconfig.json
 tslint.json
-rollup.config.json
-rollup.config.min.js
-rollup.config.js
 gulpfile.js

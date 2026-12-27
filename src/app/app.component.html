@@ -1,14 +1,16 @@
 <div class="ttb-bar">
-  <button
-    class="ttb-button cui-icon-play"
-    *ngIf="!translateGO.isScanning()"
-    (click)="start()"
-  ></button>
-  <button
-    class="ttb-button bg-accent cui-icon-stop"
-    *ngIf="translateGO.isScanning()"
-    (click)="stop()"
-  ></button>
+  @if (!translateGO.isScanning()) {
+    <button
+      class="ttb-button cui-icon-play"
+      (click)="start()"
+    ></button>
+  }
+  @if (translateGO.isScanning()) {
+    <button
+      class="ttb-button bg-accent cui-icon-stop"
+      (click)="stop()"
+    ></button>
+  }
   <button
     class="ttb-button cui-icon-edit {{ showToolDialog ? 'bg-dark' : '' }}"
     (click)="openToolDialog()"
@@ -17,14 +19,16 @@
     class="ttb-bar-select"
     [(ngModel)]="currentLanguage"
     (ngModelChange)="onLanguageSelected()"
-  >
-    <option *ngFor="let lang of languages" [value]="lang">{{ lang }}</option>
+    >
+    @for (lang of languages; track lang) {
+      <option [value]="lang">{{ lang }}</option>
+    }
   </select>
   <button
     class="ttb-button small {{ showToolbar ? 'bg-dark' : '' }}"
     #ocButton
     (click)="openOrClose($event)"
-  >
+    >
     {{ showToolbar ? "✖" : "❱" }}
   </button>
 </div>

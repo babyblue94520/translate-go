@@ -1,27 +1,35 @@
 import { TranslateArgs, TranslateGroupSource, TranslateLanguageSource, TranslateSource } from "./interface";
 
-interface KeyMatchs {
-  [key: string]: boolean;
+interface Resolved {
+  text: string;
+  /** 解析過程中查過的 key，參數含有其中任何一個時不可使用快取 */
+  names: string[];
+  /** 找不到翻譯的 key */
+  misses: string[];
+}
+
+interface ResolvedCache {
+  [group: string]: { [language: string]: { [key: string]: Resolved } };
 }
 
 export default class TranslateDB {
   private readonly keyRegexp = new RegExp('([^$]?)\{([^{}]+)}', 'g');
+  private readonly nestRegexp = /\{[^{}]+}/;
 
   private readonly groups = [];
   private readonly notFoundKeys: TranslateLanguageSource = {};
   private readonly groupSource: TranslateGroupSource = {};
 
-  private cacheResult: TranslateGroupSource = {};
-
+  private cacheResult: ResolvedCache = {};
 
   public load(language: string, source: TranslateSource, group: string) {
     let target = this.getSource(group, language);
-    let cache = this.getCache(group, language);
+    let notFound = this.getNotFoundSource(language);
     for (let key in source) {
       target[key] = source[key];
-      cache[key] = '';
-      delete this.getNotFoundSource(language)[key];
+      delete notFound[key];
     }
+    this.clearCache();
     this.updateGroups();
   }
 
@@ -30,16 +38,24 @@ export default class TranslateDB {
   }
 
   public get(key: string, args: TranslateArgs = {}, language: string, group?: string): string {
-    let text;
-    if (group) {
-      text = this.find(key, args, language, group);
-    } else {
-      text = this.findAll(key, args, language)
-    }
-    if (!text) {
+    if (!key) {
       console.warn(key, 'translate source not found.');
+      return key;
     }
-    return text;
+    if (typeof key != 'string') {
+      console.warn('key must be a string.');
+      return key;
+    }
+    if (key.indexOf('{') == -1) { return key; }
+
+    let result = group ? this.resolve(key, args, language, group) : this.resolveAll(key, args, language);
+    if (result.misses.length > 0) {
+      let notFound = this.getNotFoundSource(language);
+      for (let name of result.misses) {
+        notFound[name] = name;
+      }
+    }
+    return result.text;
   }
 
   public getGroups(): string[] {
@@ -56,6 +72,7 @@ export default class TranslateDB {
 
   public removeLanguageSource(group: string) {
     delete this.groupSource[group];
+    delete this.cacheResult[group];
     this.updateGroups();
   }
 
@@ -71,81 +88,62 @@ export default class TranslateDB {
     this.groups.sort();
   }
 
-  private findAll(key: string, args: TranslateArgs, language: string) {
-    let result = key;
+  /**
+   * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到
+   */
+  private resolveAll(key: string, args: TranslateArgs, language: string): Resolved {
+    let misses = [];
     for (let group in this.groupSource) {
-      let result = this.find(key, args, language, group);
-      if (result != key) return result;
+      let result = this.resolve(key, args, language, group);
+      if (result.text != key) return result;
+      misses.push(...result.misses);
+    }
+    return { text: key, names: [], misses: misses };
+  }
+
+  private resolve(key: string, args: TranslateArgs, language: string, group: string): Resolved {
+    let cache = this.getCache(group, language);
+    let cached = cache[key];
+    if (cached && !cached.names.some(name => args[name] != undefined)) { return cached; }
+
+    let source = this.groupSource[group]?.[language] || {};
+    let result: Resolved = { text: key, names: [], misses: [] };
+    let useArgs = false;
+    // 已展開過的巢狀 key，避免循環參照
+    let expanded = {};
+    let nestedNames: string[];
+    do {
+      nestedNames = [];
+      result.text = result.text.replace(this.keyRegexp, (match, prefix, name) => {
+        if (expanded[name]) { return match; }
+        result.names.push(name);
+        let text = args[name];
+        if (text != undefined) {
+          useArgs = true;
+        } else {
+          text = source[name];
+          if (!text) {
+            result.misses.push(name);
+            return match;
+          }
+        }
+        if (this.nestRegexp.test(text)) {
+          nestedNames.push(name);
+        }
+        return prefix + text;
+      });
+      for (let name of nestedNames) {
+        expanded[name] = true;
+      }
+    } while (nestedNames.length > 0);
+
+    if (!useArgs) {
+      cache[key] = result;
     }
     return result;
   }
 
-  private find(key: string, args: TranslateArgs, language: string, group: string, prevMatchKeys: KeyMatchs = {}): string {
-    if (!key) { return key; }
-    let cache = this.getCache(group, language);
-    let result = cache[key];
-    if (result) { return result; }
-    if (typeof key != 'string') {
-      console.warn('key must be a string.');
-      return key;
-    }
-
-    let presentMatchKeys = {};
-    let matchCount = 0;
-    result = key.replace(this.keyRegexp, (...matchs) => {
-      matchCount++;
-      let match = matchs[2];
-      if (!prevMatchKeys[match]) {
-        let text = this.getText(match, args, language, group);
-        if (text != undefined) {
-          if (this.keyRegexp.test(text)) {
-            presentMatchKeys[match] = true;
-          }
-          return matchs[1] + text;
-        }
-      }
-      return matchs[0];
-    });
-
-    if (matchCount == 0) {
-      return key;
-    }
-    if (this.isEmpty(presentMatchKeys)) {
-      if (this.isEmpty(args)) {
-        cache[key] = result;
-      }
-      return result;
-    } else {
-      for (let name in presentMatchKeys) {
-        prevMatchKeys[name] = presentMatchKeys[name];
-      }
-      return this.find(result, args, language, group, prevMatchKeys);
-    }
-  }
-
-  private getText(key: string, args: TranslateArgs, language: string, group: string): string {
-    let result = args[key];
-    if (result != undefined) {
-      return result;
-    }
-    let source = this.getSource(group, language);
-    result = source[key];
-    if (result) {
-      return result;
-    } else {
-      this.getNotFoundSource(language)[key] = key;
-      return undefined;
-    }
-  }
-
-  private isEmpty(object): boolean {
-    for (let i in object) {
-      return false;
-    }
-    return true;
-  }
-
-  private getCache(group: string, language: string): TranslateSource {
+  private getCache(group: string, language: string): { [key: string]: Resolved } {
     let temp = (this.cacheResult[group] || (this.cacheResult[group] = {}));
     return temp[language] || (temp[language] = {});
   }

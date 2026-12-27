@@ -20,13 +20,15 @@
           </div>
         </div>
         <div>
-          <div class="ttb-flex-block" *ngFor="let language of languages">
-            <button
-              class="ttb-button none small cui-icon-remove"
-              (click)="removeLanguage(language)"
-            ></button>
-            {{ language }}
-          </div>
+          @for (language of languages; track language) {
+            <div class="ttb-flex-block">
+              <button
+                class="ttb-button none small cui-icon-remove"
+                (click)="removeLanguage(language)"
+              ></button>
+              {{ language }}
+            </div>
+          }
         </div>
       </div>
       <div class="ttb-flex-row">
@@ -56,23 +58,24 @@
     </app-shrink>
 
     <app-tab-group class="view-content column">
-      <app-tab
-        *ngFor="let group of groups; let i = index"
-        [onClose]="onGroupClose"
-        [value]="group"
-      >
-        <div tab-label>
-          <h2>
-            {{ group }}
-          </h2>
-        </div>
-        <tool-tab
-          [(ngModel)]="groups[i]"
-          (ngModelChange)="onGroupChange(groups[i])"
-          [languages]="languages"
-          [onSave]="onSave"
-        ></tool-tab>
-      </app-tab>
+      @for (group of groups; track group; let i = $index) {
+        <app-tab
+          [onClose]="onGroupClose"
+          [value]="group"
+          >
+          <div tab-label>
+            <h2>
+              {{ group }}
+            </h2>
+          </div>
+          <tool-tab
+            [(ngModel)]="groups[i]"
+            (ngModelChange)="onGroupChange(groups[i])"
+            [languages]="languages"
+            [onSave]="onSave"
+          ></tool-tab>
+        </app-tab>
+      }
     </app-tab-group>
   </div>
   <import-dialog [onImport]="importSource"></import-dialog>

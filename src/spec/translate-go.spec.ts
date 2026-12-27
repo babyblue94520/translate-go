@@ -1,0 +1,248 @@
+import { TranslateEvent } from '../translate-go/constant';
+import TranslateGO from '../translate-go/translate-go';
+
+/** 等待 MutationObserver 處理完成 */
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('TranslateGO', () => {
+  let go: TranslateGO;
+  let box: HTMLElement;
+
+  beforeEach(() => {
+    box = document.createElement('div');
+    document.body.appendChild(box);
+    go = new TranslateGO();
+    go.load('en', { A: 'a-en', B: 'b-en', Nest: '[{A}]', Loop1: '{Loop2}', Loop2: '{Loop1}', Hi: 'hi {name}' }, 'main');
+    go.load('zh-TW', { A: 'a-zh', B: 'b-zh' }, 'main');
+    go.translate('en');
+  });
+
+  afterEach(() => {
+    go.stop();
+    box.remove();
+  });
+
+  async function render(html: string): Promise<HTMLElement> {
+    box.innerHTML = html;
+    await flush();
+    return box.firstElementChild as HTMLElement;
+  }
+
+  describe('get', () => {
+    it('translates plain, nested, cyclic and argument keys', () => {
+      expect(go.get('{A} and {B}')).toBe('a-en and b-en');
+      expect(go.get('{Nest}')).toBe('[a-en]');
+      expect(go.get('{Hi}', { name: 'Bob' })).toBe('hi Bob');
+      expect(go.get('{Hi}', { name: 'Amy' })).toBe('hi Amy');
+      expect(go.get('no key')).toBe('no key');
+      expect(go.get('{Loop1}')).toContain('Loop');
+    });
+
+    it('uses arguments even when the key was resolved without them before', () => {
+      expect(go.get('{name}')).toBe('{name}');
+      expect(go.get('{name}', { name: 'Bob' })).toBe('Bob');
+      expect(go.get('{A}')).toBe('a-en');
+      expect(go.get('{A}', { A: 'arg' })).toBe('arg');
+      expect(go.get('{A}')).toBe('a-en');
+    });
+
+    it('does not report a key as missing when another group has it', () => {
+      go.load('en', { Other: 'other' }, 'second');
+      expect(go.get('{Other}')).toBe('other');
+      expect(go.getNotFoundKeys()['en']?.['Other']).toBeUndefined();
+      go.get('{Missing}');
+      expect(go.getNotFoundKeys()['en']['Missing']).toBe('Missing');
+    });
+
+    it('does not create a group by reading it', () => {
+      go.get('{A}', {}, 'en', 'ghost');
+      expect(Object.keys(go.getGroupSource())).toEqual(['main']);
+    });
+
+    it('forgets a removed group', () => {
+      go.load('en', { G: 'g' }, 'gone');
+      expect(go.get('{G}', {}, 'en', 'gone')).toBe('g');
+      go.removeLanguageSource('gone');
+      expect(go.get('{G}', {}, 'en', 'gone')).toBe('{G}');
+      expect(go.getGroups()).toEqual(['main']);
+    });
+  });
+
+  describe('language', () => {
+    it('applies a mapping that was set before the source is loaded', () => {
+      let other = new TranslateGO();
+      let changed = 0;
+      other.addEventListener(TranslateEvent.LanguageChanged, () => changed++);
+      other.setLanguageMapping({ [navigator.language]: 'xx' });
+      other.load('xx', { A: 'mapped' });
+      expect(other.getLanguage()).toBe('xx');
+      expect(other.get('{A}')).toBe('mapped');
+      expect(changed).toBe(1);
+      other.stop();
+    });
+
+    it('translates text whose key only exists in the new language', async () => {
+      go.load('fr', { OnlyFr: 'fr' }, 'main');
+      await render('<p>{OnlyFr}</p>');
+      expect(box.textContent).toBe('{OnlyFr}');
+      go.translate('fr');
+      expect(box.textContent).toBe('fr');
+    });
+
+    it('does not lose DOM changes made right before translate()', async () => {
+      box.innerHTML = '<p>{A}</p>';
+      go.translate('zh-TW');
+      await flush();
+      expect(box.textContent).toBe('a-zh');
+    });
+  });
+
+  describe('DOM', () => {
+    it('translates text, submit, placeholder, translateKey and group', async () => {
+      go.load('en', { A: 'group-a' }, 'g2');
+      await render('<p>{A}</p><input type="submit" value="{A}"><input placeholder="{B}">'
+        + '<i translateKey="{B}">x</i><p translateGroup="g2">{A}</p><p notTranslate>{A}</p>');
+      expect(box.querySelector('p').textContent).toBe('a-en');
+      expect(box.querySelectorAll('input')[0].value).toBe('a-en');
+      expect(box.querySelectorAll('input')[1].placeholder).toBe('b-en');
+      expect(box.querySelector('i').textContent).toBe('b-en');
+      expect(box.querySelectorAll('p')[1].textContent).toBe('group-a');
+      expect(box.querySelectorAll('p')[2].textContent).toBe('{A}');
+    });
+
+    it('translates a key loaded after the text was already seen', async () => {
+      let el = await render('<p>{Late}</p>');
+      expect(el.textContent).toBe('{Late}');
+      go.load('en', { Late: 'late' }, 'main');
+      expect(el.textContent).toBe('late');
+    });
+
+    it('keeps siblings inserted before a translated text', async () => {
+      let el = await render('<p>{A}</p>');
+      let span = document.createElement('span');
+      span.textContent = 'keep';
+      el.insertBefore(span, el.firstChild);
+      await flush();
+      go.translate('zh-TW');
+      expect(span.isConnected).toBeTrue();
+      expect(el.textContent).toBe('keepa-zh');
+    });
+
+    it('keeps framework comment anchors', async () => {
+      let el = await render('<p><!--anchor-->{A}</p>');
+      let anchor = el.firstChild;
+      el.insertBefore(document.createElement('b'), anchor);
+      await flush();
+      go.translate('zh-TW');
+      expect(anchor.isConnected).toBeTrue();
+      expect(el.textContent).toBe('a-zh');
+    });
+
+    it('does not bring back a removed text', async () => {
+      let el = await render('<p>{A}</p>');
+      el.firstChild.remove();
+      await flush();
+      go.translate('zh-TW');
+      expect(el.textContent).toBe('');
+    });
+
+    it('translates changed text data', async () => {
+      let el = await render('<p>{A}</p>');
+      (el.firstChild as Text).data = '{B}';
+      await flush();
+      expect(el.textContent).toBe('b-en');
+      go.translate('zh-TW');
+      expect(el.textContent).toBe('b-zh');
+    });
+
+    it('follows a changed translateKey', async () => {
+      let el = await render('<p translateKey="{A}">x</p>');
+      el.setAttribute('translateKey', '{B}');
+      await flush();
+      expect(el.textContent).toBe('b-en');
+      go.translate('zh-TW');
+      expect(el.textContent).toBe('b-zh');
+    });
+
+    it('survives value and type changes on elements that are not inputs', async () => {
+      let errors = [];
+      let onError = window.onerror;
+      window.onerror = (message) => { errors.push(message); return true; };
+      await render('<progress max="9"></progress><div></div>');
+      box.querySelector('progress').setAttribute('value', '3');
+      box.querySelector('div').setAttribute('value', '3');
+      let p = document.createElement('p');
+      p.textContent = '{A}';
+      box.appendChild(p);
+      await flush();
+      window.onerror = onError;
+      expect(errors).toEqual([]);
+      expect(p.textContent).toBe('a-en');
+    });
+
+    it('translates a changed submit value unless it is ignored', async () => {
+      await render('<input type="submit" value="x"><div notTranslate><input type="submit" value="x"></div>');
+      let inputs = box.querySelectorAll('input');
+      inputs.forEach(input => input.setAttribute('value', '{A}'));
+      await flush();
+      expect(inputs[0].value).toBe('a-en');
+      expect(inputs[1].value).toBe('{A}');
+    });
+
+    it('follows notTranslate being added and removed', async () => {
+      let el = await render('<div><p>{A}</p></div>');
+      el.setAttribute('notTranslate', '');
+      await flush();
+      go.translate('zh-TW');
+      expect(el.textContent).toBe('a-en');
+      el.querySelector('p').textContent = '{B}';
+      await flush();
+      expect(el.textContent).toBe('{B}');
+      el.removeAttribute('notTranslate');
+      await flush();
+      expect(el.textContent).toBe('b-zh');
+    });
+
+    it('translates an element that was detached while being scanned', async () => {
+      let el = document.createElement('div');
+      box.appendChild(el);
+      el.innerHTML = '<p>{A}</p>';
+      el.remove();
+      await flush();
+      box.appendChild(el);
+      await flush();
+      expect(el.textContent).toBe('a-en');
+    });
+
+    it('restores the original content on stop', async () => {
+      await render('<p>{A}</p><i translateKey="{B}">origin</i>');
+      go.translate('zh-TW');
+      go.load('en', { C: 'c' }, 'main');
+      go.stop();
+      expect(box.querySelector('p').textContent).toBe('{A}');
+      expect(box.querySelector('i').textContent).toBe('origin');
+    });
+
+    it('releases detached nodes', async () => {
+      let before = (go as any).nodeMap.size;
+      await render('<p>{A}</p>');
+      expect((go as any).nodeMap.size).toBe(before + 1);
+      box.innerHTML = '';
+      await flush();
+      (go as any).doClearRemoveNode();
+      expect((go as any).nodeMap.size).toBe(before);
+    });
+
+    it('scans only what was added', async () => {
+      let scan = spyOn(go as any, 'scanText').and.callThrough();
+      for (let i = 0; i < 200; i++) {
+        let p = document.createElement('p');
+        p.textContent = '{A}';
+        box.appendChild(p);
+      }
+      await flush();
+      expect(box.textContent).toBe('a-en'.repeat(200));
+      expect(scan.calls.count()).toBeLessThan(1000);
+    });
+  });
+});
