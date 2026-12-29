@@ -388,4 +388,127 @@ describe('TranslateGO', () => {
       expect(go.get('{fullName}', { fullname: 'Bob' })).toBe('{fullName}');
     });
   });
+
+  describe('fallback language', () => {
+    beforeEach(() => {
+      go.load('en', { OnlyEn: 'only-en', Mix: 'mix {A}', Empty: 'empty-en' }, 'main');
+      go.load('zh-TW', { Empty: '' }, 'main');
+      go.translate('zh-TW');
+    });
+
+    it('is off by default', () => {
+      expect(go.get('{OnlyEn}')).toBe('{OnlyEn}');
+      expect(go.get('{Empty}')).toBe('{Empty}');
+    });
+
+    it('is used for missing and empty keys only', () => {
+      go.setFallbackLanguage('en');
+      expect(go.get('{OnlyEn}')).toBe('only-en');
+      expect(go.get('{Empty}')).toBe('empty-en');
+      expect(go.get('{A} {OnlyEn}')).toBe('a-zh only-en');
+      expect(go.get('{Mix}')).toBe('mix a-zh');
+      expect(go.get('{Hi}', { name: 'Bob' })).toBe('hi Bob');
+      expect(go.get('{Nowhere}')).toBe('{Nowhere}');
+      expect(go.get('{OnlyEn}', {}, 'zh-TW', 'main')).toBe('only-en');
+    });
+
+    it('still reports the key as missing in the current language', () => {
+      go.setFallbackLanguage('en');
+      go.get('{OnlyEn}');
+      go.get('{A}');
+      expect(go.getNotFoundKeys()['zh-TW']['OnlyEn']).toBe('OnlyEn');
+      expect(go.getNotFoundKeys()['zh-TW']['A']).toBeUndefined();
+      go.load('zh-TW', { OnlyEn: 'zh' }, 'main');
+      expect(go.get('{OnlyEn}')).toBe('zh');
+      expect(go.getNotFoundKeys()['zh-TW']['OnlyEn']).toBeUndefined();
+    });
+
+    it('prefers the current language of another group', () => {
+      go.load('zh-TW', { OnlyEn: 'second-zh' }, 'second');
+      go.setFallbackLanguage('en');
+      expect(go.get('{OnlyEn}')).toBe('second-zh');
+      expect(go.getNotFoundKeys()['zh-TW']?.['OnlyEn']).toBeUndefined();
+    });
+
+    it('updates the page when it is set, loaded later and turned off', async () => {
+      const el = await render('<p name="Bob">{OnlyFr} {Hi}</p>');
+      expect(el.textContent).toBe('{OnlyFr} {Hi}');
+      let changed = 0;
+      go.addEventListener(TranslateEvent.SourceChanged, () => changed++);
+      go.setFallbackLanguage('fr');
+      go.setFallbackLanguage('fr');
+      expect(changed).toBe(1);
+      go.load('fr', { OnlyFr: 'fr', Hi: 'salut {name}' }, 'main');
+      expect(el.textContent).toBe('fr salut Bob');
+      go.setFallbackLanguage('en');
+      expect(el.textContent).toBe('{OnlyFr} hi Bob');
+      go.setFallbackLanguage(undefined);
+      expect(el.textContent).toBe('{OnlyFr} {Hi}');
+    });
+
+    it('accepts a mapped language and survives clearSource', () => {
+      go.setLanguageMapping({ 'en-US': 'en' });
+      go.setFallbackLanguage('en-US');
+      expect(go.get('{OnlyEn}')).toBe('only-en');
+      go.clearSource();
+      go.load('en', { New: 'new-en' }, 'main');
+      expect(go.get('{New}')).toBe('new-en');
+    });
+  });
+
+  describe('html lang', () => {
+    const html = document.documentElement;
+    let origin: string;
+
+    beforeEach(() => {
+      go.stop();
+      origin = html.getAttribute('lang');
+      html.lang = 'ja';
+    });
+
+    afterEach(() => {
+      go.stop();
+      if (origin == null) {
+        html.removeAttribute('lang');
+      } else {
+        html.setAttribute('lang', origin);
+      }
+    });
+
+    it('follows the language and is restored on stop', () => {
+      go.translate('zh-TW');
+      expect(html.lang).toBe('ja');
+      go.start();
+      expect(html.lang).toBe('zh-TW');
+      let seen: string;
+      go.addEventListener(TranslateEvent.LanguageChanged, () => seen = html.lang);
+      go.translate('en');
+      expect(seen).toBe('en');
+      go.stop();
+      expect(html.lang).toBe('ja');
+      html.removeAttribute('lang');
+      go.start();
+      go.stop();
+      expect(html.hasAttribute('lang')).toBe(false);
+    });
+
+    it('is not touched when the shown language is unknown, and uses the fallback', () => {
+      const other = new TranslateGO();
+      other.load('xx', { A: 'a' });
+      expect(other.getLanguage()).toBe(navigator.language);
+      expect(html.lang).toBe('ja');
+      other.setFallbackLanguage('xx');
+      expect(html.lang).toBe('xx');
+      other.setFallbackLanguage(undefined);
+      expect(html.lang).toBe('ja');
+      other.stop();
+    });
+
+    it('does not overwrite a value set by the page on stop', () => {
+      go.start();
+      html.lang = 'ko';
+      go.stop();
+      expect(html.lang).toBe('ko');
+    });
+  });
 });

@@ -43,6 +43,10 @@ export default class TranslateGO {
   private db: TranslateDB = new TranslateDB();
 
   private language = typeof navigator == 'undefined' ? 'en-US' : navigator.language;
+  private fallbackLanguage: string;
+  /** 翻譯前的 html lang，undefined 代表尚未改過，null 代表原本沒有設定 */
+  private originHtmlLang: string | null;
+  private htmlLang: string;
   private scanning = false;
   private languages = [];
 
@@ -62,6 +66,23 @@ export default class TranslateGO {
     }
   }
 
+  /**
+   * 設定備援語系，目前語系沒有翻譯的 key 改用這個語系，不傳入則停用。
+   * 備援語系的翻譯資料同樣要以 load 載入，可以在設定之後才載入
+   */
+  public setFallbackLanguage(language?: string): void {
+    if (this.fallbackLanguage == language) { return; }
+    this.fallbackLanguage = language;
+    if (this.scanning) {
+      this.doStart();
+    }
+    this.listeners.dispatch(TranslateEvent.SourceChanged);
+  }
+
+  public getFallbackLanguage(): string {
+    return this.fallbackLanguage;
+  }
+
   public getLanguage(): string {
     return this.language;
   }
@@ -79,6 +100,7 @@ export default class TranslateGO {
       // 原語系沒有翻譯的文字不在 nodeMap，須重新掃描
       this.scanDocument();
     }
+    this.updateHtmlLang();
     this.doTranslate(this.nodeMap, force);
     this.listeners.dispatch(TranslateEvent.LanguageChanged);
   }
@@ -134,6 +156,7 @@ export default class TranslateGO {
     if (this.language == language && this.languages.length > 0) {
       this.translate(this.languages[0]);
     }
+    this.updateHtmlLang();
     this.listeners.dispatch(TranslateEvent.SourceChanged);
   }
 
@@ -154,6 +177,7 @@ export default class TranslateGO {
   public stop() {
     this.removeEvents();
     this.scanning = false;
+    this.restoreHtmlLang();
     this.clear();
   }
 
@@ -171,7 +195,7 @@ export default class TranslateGO {
 
 
   public get(key: string, args: TranslateArgs = {}, language: string = this.language, group?: string): string {
-    return this.db.get(key, args, language, group);
+    return this.db.get(key, args, language, group, this.resolveFallback());
   }
 
   /**
@@ -180,7 +204,7 @@ export default class TranslateGO {
    */
   public getByAttributes(key: string, attributes: TranslateArgs, group?: string): string {
     const names = new Set<string>();
-    const text = this.db.get(key, attributes, this.language, group, names);
+    const text = this.db.get(key, attributes, this.language, group, this.resolveFallback(), names);
     names.forEach(name => {
       // 大寫開頭或含空白的是翻譯 key，不會是屬性
       if (/^[^A-Z\s]\S*$/.test(name)) {
@@ -206,11 +230,52 @@ export default class TranslateGO {
     return this.db.getLanguageSource(group);
   }
 
+  private resolveFallback(): string {
+    return this.languageMapping[this.fallbackLanguage] || this.fallbackLanguage;
+  }
+
+  /**
+   * 讓 html lang 與畫面的語系一致，目前語系與備援語系都沒有載入時不改
+   */
+  private updateHtmlLang() {
+    if (!this.scanning) { return; }
+    const language = [this.language, this.resolveFallback()].find(v => this.languages.indexOf(v) != -1);
+    if (!language) {
+      this.restoreHtmlLang();
+      return;
+    }
+    const html = document.documentElement;
+    if (this.originHtmlLang === undefined) {
+      this.originHtmlLang = html.getAttribute('lang');
+    }
+    this.htmlLang = language;
+    if (html.getAttribute('lang') != language) {
+      html.setAttribute('lang', language);
+    }
+  }
+
+  /**
+   * 還原 html lang，已被程式改成其它語系時不覆蓋
+   */
+  private restoreHtmlLang() {
+    if (this.originHtmlLang === undefined) { return; }
+    const html = document.documentElement;
+    if (html.getAttribute('lang') == this.htmlLang) {
+      if (this.originHtmlLang === null) {
+        html.removeAttribute('lang');
+      } else {
+        html.setAttribute('lang', this.originHtmlLang);
+      }
+    }
+    this.originHtmlLang = undefined;
+  }
+
   private doStart() {
     if (!this.mutationObserver) { return; }
     this.flushMutations();
     this.removeEvents();
     this.scanning = true;
+    this.updateHtmlLang();
     this.scanDocument();
     this.doTranslate(this.nodeMap, true);
   }

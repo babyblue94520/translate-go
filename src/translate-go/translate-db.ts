@@ -4,7 +4,7 @@ interface Resolved {
   text: string;
   /** 解析過程中查過的 key，參數含有其中任何一個時不可使用快取 */
   names: string[];
-  /** 找不到翻譯的 key */
+  /** 目前語系找不到翻譯的 key，包含改用備援語系的 */
   misses: string[];
 }
 
@@ -38,9 +38,10 @@ export default class TranslateDB {
   }
 
   /**
+   * @param fallback 備援語系，language 沒有翻譯的 key 改用這個語系
    * @param names 以元素屬性作為參數時傳入，收集解析過程中查過的 key，並支援駝峰參數
    */
-  public get(key: string, args: TranslateArgs = {}, language: string, group?: string, names?: Set<string>): string {
+  public get(key: string, args: TranslateArgs = {}, language: string, group?: string, fallback?: string, names?: Set<string>): string {
     if (!key) {
       console.warn(key, 'translate source not found.');
       return key;
@@ -52,7 +53,10 @@ export default class TranslateDB {
     if (key.indexOf('{') == -1) { return key; }
 
     const isAttribute = !!names;
-    const result = group ? this.resolve(key, args, language, group, isAttribute) : this.resolveAll(key, args, language, isAttribute);
+    if (fallback == language) { fallback = undefined; }
+    const result = group
+      ? this.resolve(key, args, language, group, isAttribute, fallback)
+      : this.resolveAll(key, args, language, isAttribute, fallback);
     if (names) {
       result.names.forEach(name => names.add(name));
     }
@@ -107,28 +111,40 @@ export default class TranslateDB {
   }
 
   /**
-   * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到
+   * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到。
+   * 所有群組都沒有目前語系的翻譯時，才使用備援語系
    */
-  private resolveAll(key: string, args: TranslateArgs, language: string, isAttribute: boolean): Resolved {
+  private resolveAll(key: string, args: TranslateArgs, language: string, isAttribute: boolean, fallback?: string): Resolved {
     const names = [];
     const misses = [];
     for (const group in this.groupSource) {
       const result = this.resolve(key, args, language, group, isAttribute);
-      if (result.text != key) return result;
+      if (result.text != key) {
+        return fallback && result.misses.length > 0
+          ? this.resolve(key, args, language, group, isAttribute, fallback)
+          : result;
+      }
       names.push(...result.names);
       misses.push(...result.misses);
+    }
+    if (fallback) {
+      for (const group in this.groupSource) {
+        const result = this.resolve(key, args, language, group, isAttribute, fallback);
+        if (result.text != key) return result;
+      }
     }
     return { text: key, names: names, misses: misses };
   }
 
-  private resolve(key: string, args: TranslateArgs, language: string, group: string, isAttribute: boolean): Resolved {
-    const cache = this.getCache(group, language);
+  private resolve(key: string, args: TranslateArgs, language: string, group: string, isAttribute: boolean, fallback?: string): Resolved {
+    const cache = this.getCache(group, fallback ? `${language}|${fallback}` : language);
     const cached = cache[key];
     if (cached && !cached.names.some(name =>
       args[name] != undefined || (isAttribute && this.getCamelCaseArg(args, name) != undefined)
     )) { return cached; }
 
     const source = this.groupSource[group]?.[language] || {};
+    const fallbackSource = this.groupSource[group]?.[fallback] || {};
     const result: Resolved = { text: key, names: [], misses: [] };
     let useArgs = false;
     // 已展開過的巢狀 key，避免循環參照
@@ -143,15 +159,19 @@ export default class TranslateDB {
         let isArg = text != undefined;
         if (!isArg) {
           text = source[name];
-          if (!text && isAttribute) {
-            text = this.getCamelCaseArg(args, name);
-            isArg = text != undefined;
+          if (!text) {
+            text = fallbackSource[name];
+            if (!text && isAttribute) {
+              text = this.getCamelCaseArg(args, name);
+              isArg = text != undefined;
+            }
+            // 使用備援語系時，仍要記錄目前語系缺少翻譯
+            if (!isArg) { result.misses.push(name); }
           }
         }
         if (isArg) {
           useArgs = true;
         } else if (!text) {
-          result.misses.push(name);
           return match;
         }
         if (this.nestRegexp.test(text)) {

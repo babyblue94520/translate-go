@@ -115,6 +115,25 @@ document.body.appendChild(document.createElement('translate-toolbar'));
 translateGO.setLanguageMapping({ 'zh': 'zh-TW', 'en-US': 'en' });
 ```
 
+### 備援語系
+
+目前語系沒有翻譯的 key，預設會顯示原本的 key。設定備援語系後，改為顯示備援語系的翻譯：
+
+```TypeScript
+translateGO.load('en', { Test: 'Test', Hello: 'Hello' });
+translateGO.load('zh-TW', { Test: '測試' });
+translateGO.setFallbackLanguage('en');
+translateGO.translate('zh-TW');
+
+translateGO.get('{Test} {Hello}'); // '測試 Hello'
+```
+
+備援語系的翻譯資料也要載入，可以在設定之後才載入。改用備援語系的 key 仍會列在 `getNotFoundKeys()`。
+
+### html lang
+
+開始監聽後，`<html lang>` 會跟著目前語系更新，`stop()` 時還原。目前語系沒有載入而使用備援語系時，會設為備援語系。
+
 ### 伺服器端渲染 (SSR)
 
 伺服器端可以匯入並使用 `load`、`loadAll`、`get`，但不會掃描與翻譯畫面，HTML 中的 `{Test}` 由瀏覽器載入翻譯資料後處理。
@@ -305,7 +324,15 @@ translateGO.getNotFoundKeys();
     translateGO.removeLanguage('zh-TW');
     ```
 
-10. 不翻譯的區塊
+10. __setFallbackLanguage__
+
+    設定備援語系，不傳入則停用。
+
+    ```JavaScript
+    translateGO.setFallbackLanguage('en');
+    ```
+
+11. 不翻譯的區塊
 
 	```html
 	<div notTranslate>{Test}</div>

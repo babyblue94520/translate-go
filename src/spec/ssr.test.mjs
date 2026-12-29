@@ -33,6 +33,10 @@ test('translates without browser globals', async () => {
   assert.equal(go.get('{Hi}', { name: 'Clare' }), 'Clare 您好');
   assert.equal(go.get('{Hi}', { name: 'Clare' }, 'en'), 'Hi Clare');
 
+  go.load('en', { OnlyEn: 'only-en' });
+  go.setFallbackLanguage('en');
+  assert.equal(go.get('{OnlyEn}'), 'only-en');
+
   go.start();
   assert.equal(go.isScanning(), false);
   go.stop();
