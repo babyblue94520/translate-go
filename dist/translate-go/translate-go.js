@@ -25,6 +25,9 @@ export default class TranslateGO {
         this.ignoreMap = new Map();
         this.translateGroupMap = new Map();
         this.nodeMap = new Map();
+        /** 畫面文字用到的參數名稱，這些屬性異動時要重新翻譯 */
+        this.argNames = new Set();
+        this.observedArgCount = 0;
         this.languageMapping = {};
         /** 伺服器端沒有 MutationObserver，不掃描畫面，只提供翻譯資料的功能 */
         this.mutationObserver = typeof MutationObserver == 'undefined' ? undefined : new MutationObserver((mutations) => {
@@ -69,6 +72,23 @@ export default class TranslateGO {
             this.translate(language);
         }
     }
+    /**
+     * 設定備援語系，目前語系沒有翻譯的 key 改用這個語系，不傳入則停用。
+     * 備援語系的翻譯資料同樣要以 load 載入，可以在設定之後才載入
+     */
+    setFallbackLanguage(language) {
+        if (this.fallbackLanguage == language) {
+            return;
+        }
+        this.fallbackLanguage = language;
+        if (this.scanning) {
+            this.doStart();
+        }
+        this.listeners.dispatch(TranslateEvent.SourceChanged);
+    }
+    getFallbackLanguage() {
+        return this.fallbackLanguage;
+    }
     getLanguage() {
         return this.language;
     }
@@ -87,6 +107,7 @@ export default class TranslateGO {
             // 原語系沒有翻譯的文字不在 nodeMap，須重新掃描
             this.scanDocument();
         }
+        this.updateHtmlLang();
         this.doTranslate(this.nodeMap, force);
         this.listeners.dispatch(TranslateEvent.LanguageChanged);
     }
@@ -138,6 +159,7 @@ export default class TranslateGO {
         if (this.language == language && this.languages.length > 0) {
             this.translate(this.languages[0]);
         }
+        this.updateHtmlLang();
         this.listeners.dispatch(TranslateEvent.SourceChanged);
     }
     clearSource() {
@@ -156,6 +178,7 @@ export default class TranslateGO {
     stop() {
         this.removeEvents();
         this.scanning = false;
+        this.restoreHtmlLang();
         this.clear();
     }
     addEventListener(event, callback, target) {
@@ -168,7 +191,22 @@ export default class TranslateGO {
         this.listeners.removeAllListener(target);
     }
     get(key, args = {}, language = this.language, group) {
-        return this.db.get(key, args, language, group);
+        return this.db.get(key, args, language, group, this.resolveFallback());
+    }
+    /**
+     * 翻譯畫面上的元素，以元素的屬性作為參數，由 TranslateNode 使用
+     * @internal
+     */
+    getByAttributes(key, attributes, group) {
+        const names = new Set();
+        const text = this.db.get(key, attributes, this.language, group, this.resolveFallback(), names);
+        names.forEach(name => {
+            // 大寫開頭或含空白的是翻譯 key，不會是屬性
+            if (/^[^A-Z\s]\S*$/.test(name)) {
+                this.argNames.add(name).add(name.toLowerCase());
+            }
+        });
+        return text;
     }
     getNotFoundKeys() {
         return this.db.getNotFoundKeys();
@@ -182,6 +220,48 @@ export default class TranslateGO {
     getLanguageSource(group) {
         return this.db.getLanguageSource(group);
     }
+    resolveFallback() {
+        return this.languageMapping[this.fallbackLanguage] || this.fallbackLanguage;
+    }
+    /**
+     * 讓 html lang 與畫面的語系一致，目前語系與備援語系都沒有載入時不改
+     */
+    updateHtmlLang() {
+        if (!this.scanning) {
+            return;
+        }
+        const language = [this.language, this.resolveFallback()].find(v => this.languages.indexOf(v) != -1);
+        if (!language) {
+            this.restoreHtmlLang();
+            return;
+        }
+        const html = document.documentElement;
+        if (this.originHtmlLang === undefined) {
+            this.originHtmlLang = html.getAttribute('lang');
+        }
+        this.htmlLang = language;
+        if (html.getAttribute('lang') != language) {
+            html.setAttribute('lang', language);
+        }
+    }
+    /**
+     * 還原 html lang，已被程式改成其它語系時不覆蓋
+     */
+    restoreHtmlLang() {
+        if (this.originHtmlLang === undefined) {
+            return;
+        }
+        const html = document.documentElement;
+        if (html.getAttribute('lang') == this.htmlLang) {
+            if (this.originHtmlLang === null) {
+                html.removeAttribute('lang');
+            }
+            else {
+                html.setAttribute('lang', this.originHtmlLang);
+            }
+        }
+        this.originHtmlLang = undefined;
+    }
     doStart() {
         if (!this.mutationObserver) {
             return;
@@ -189,6 +269,7 @@ export default class TranslateGO {
         this.flushMutations();
         this.removeEvents();
         this.scanning = true;
+        this.updateHtmlLang();
         this.scanDocument();
         this.doTranslate(this.nodeMap, true);
     }
@@ -209,11 +290,15 @@ export default class TranslateGO {
         const map = new Map();
         const scans = new Set();
         const ignores = new Set();
+        const argTargets = new Set();
         let removed = false;
         mutations.forEach((mutation) => {
             const target = mutation.target;
             switch (mutation.type) {
                 case 'attributes':
+                    if (this.argNames.has(mutation.attributeName)) {
+                        argTargets.add(target);
+                    }
                     switch (mutation.attributeName.toLowerCase()) {
                         case TranslateConst.TranslateKey:
                             if (!target.getAttribute(TranslateConst.TranslateKey)) {
@@ -229,8 +314,10 @@ export default class TranslateGO {
                         case 'placeholder':
                             scans.add(target);
                             break;
-                        default:
+                        case 'value':
+                        case 'type':
                             this.scanValue(target, map);
+                            break;
                     }
                     break;
                 case 'characterData':
@@ -254,8 +341,12 @@ export default class TranslateGO {
                 this.scan(node, map);
             }
         });
+        argTargets.forEach(element => this.scanArgs(element, map));
         if (map.size > 0) {
             this.doTranslate(map);
+        }
+        else if (this.argNames.size != this.observedArgCount) {
+            this.addEvents();
         }
         if (map.size > 0 || removed) {
             this.clearRemoveNode();
@@ -295,8 +386,9 @@ export default class TranslateGO {
      */
     addEvents() {
         if (this.scanning) {
+            this.observedArgCount = this.argNames.size;
             this.mutationObserver.observe(document.documentElement, {
-                attributeFilter: ['value', 'type', 'placeholder', TranslateConst.TranslateKey, TranslateConst.TranslateGroup, TranslateConst.IgnoreAttributeName],
+                attributeFilter: ['value', 'type', 'placeholder', TranslateConst.TranslateKey, TranslateConst.TranslateGroup, TranslateConst.IgnoreAttributeName, ...this.argNames],
                 attributes: true,
                 childList: true,
                 characterData: true,
@@ -320,6 +412,24 @@ export default class TranslateGO {
         }
         const key = target.type == 'submit' ? target.getAttribute(TranslateConst.TranslateKey) : '';
         this.addNode(new TranslateNodeSubmit(this, target, this.findGroup(target), key), map);
+    }
+    /**
+     * 參數異動，只影響使用該元素屬性的文字，不用掃描下層元素
+     */
+    scanArgs(element, map) {
+        if (!element.isConnected || this.ignore(element)) {
+            return;
+        }
+        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+            || element.getAttribute(TranslateConst.TranslateKey)) {
+            this.scan(element, map);
+            return;
+        }
+        element.childNodes.forEach(child => {
+            if (child instanceof Text) {
+                this.scanText(child, map);
+            }
+        });
     }
     scan(node, map) {
         // node is Text
@@ -486,6 +596,7 @@ export default class TranslateGO {
         this.nodeMap.clear();
         this.ignoreMap.clear();
         this.translateGroupMap.clear();
+        this.argNames.clear();
     }
 }
 __decorate([

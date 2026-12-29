@@ -20,7 +20,11 @@ export default class TranslateDB {
     getNotFoundKeys() {
         return this.notFoundKeys;
     }
-    get(key, args = {}, language, group) {
+    /**
+     * @param fallback 備援語系，language 沒有翻譯的 key 改用這個語系
+     * @param names 以元素屬性作為參數時傳入，收集解析過程中查過的 key，並支援駝峰參數
+     */
+    get(key, args = {}, language, group, fallback, names) {
         if (!key) {
             console.warn(key, 'translate source not found.');
             return key;
@@ -32,7 +36,16 @@ export default class TranslateDB {
         if (key.indexOf('{') == -1) {
             return key;
         }
-        const result = group ? this.resolve(key, args, language, group) : this.resolveAll(key, args, language);
+        const isAttribute = !!names;
+        if (fallback == language) {
+            fallback = undefined;
+        }
+        const result = group
+            ? this.resolve(key, args, language, group, isAttribute, fallback)
+            : this.resolveAll(key, args, language, isAttribute, fallback);
+        if (names) {
+            result.names.forEach(name => names.add(name));
+        }
         if (result.misses.length > 0) {
             const notFound = this.getNotFoundSource(language);
             for (const name of result.misses) {
@@ -76,26 +89,40 @@ export default class TranslateDB {
         this.groups.sort();
     }
     /**
-     * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到
+     * 依序使用第一個能翻譯的群組，全部群組都無法翻譯才算找不到。
+     * 所有群組都沒有目前語系的翻譯時，才使用備援語系
      */
-    resolveAll(key, args, language) {
+    resolveAll(key, args, language, isAttribute, fallback) {
+        const names = [];
         const misses = [];
         for (const group in this.groupSource) {
-            const result = this.resolve(key, args, language, group);
-            if (result.text != key)
-                return result;
+            const result = this.resolve(key, args, language, group, isAttribute);
+            if (result.text != key) {
+                return fallback && result.misses.length > 0
+                    ? this.resolve(key, args, language, group, isAttribute, fallback)
+                    : result;
+            }
+            names.push(...result.names);
             misses.push(...result.misses);
         }
-        return { text: key, names: [], misses: misses };
+        if (fallback) {
+            for (const group in this.groupSource) {
+                const result = this.resolve(key, args, language, group, isAttribute, fallback);
+                if (result.text != key)
+                    return result;
+            }
+        }
+        return { text: key, names: names, misses: misses };
     }
-    resolve(key, args, language, group) {
-        var _a;
-        const cache = this.getCache(group, language);
+    resolve(key, args, language, group, isAttribute, fallback) {
+        var _a, _b;
+        const cache = this.getCache(group, fallback ? `${language}|${fallback}` : language);
         const cached = cache[key];
-        if (cached && !cached.names.some(name => args[name] != undefined)) {
+        if (cached && !cached.names.some(name => args[name] != undefined || (isAttribute && this.getCamelCaseArg(args, name) != undefined))) {
             return cached;
         }
         const source = ((_a = this.groupSource[group]) === null || _a === void 0 ? void 0 : _a[language]) || {};
+        const fallbackSource = ((_b = this.groupSource[group]) === null || _b === void 0 ? void 0 : _b[fallback]) || {};
         const result = { text: key, names: [], misses: [] };
         let useArgs = false;
         // 已展開過的巢狀 key，避免循環參照
@@ -109,15 +136,26 @@ export default class TranslateDB {
                 }
                 result.names.push(name);
                 let text = args[name];
-                if (text != undefined) {
-                    useArgs = true;
-                }
-                else {
+                let isArg = text != undefined;
+                if (!isArg) {
                     text = source[name];
                     if (!text) {
-                        result.misses.push(name);
-                        return match;
+                        text = fallbackSource[name];
+                        if (!text && isAttribute) {
+                            text = this.getCamelCaseArg(args, name);
+                            isArg = text != undefined;
+                        }
+                        // 使用備援語系時，仍要記錄目前語系缺少翻譯
+                        if (!isArg) {
+                            result.misses.push(name);
+                        }
                     }
+                }
+                if (isArg) {
+                    useArgs = true;
+                }
+                else if (!text) {
+                    return match;
                 }
                 if (this.nestRegexp.test(text)) {
                     nestedNames.push(name);
@@ -132,6 +170,13 @@ export default class TranslateDB {
             cache[key] = result;
         }
         return result;
+    }
+    /**
+     * HTML 的屬性名稱一律是小寫，{userName} 要對應到 username。
+     * 大寫開頭的是翻譯 key，例如 {Name} 不可被 name 屬性取代
+     */
+    getCamelCaseArg(args, name) {
+        return /^[a-z]/.test(name) ? args[name.toLowerCase()] : undefined;
     }
     getCache(group, language) {
         const temp = (this.cacheResult[group] || (this.cacheResult[group] = {}));

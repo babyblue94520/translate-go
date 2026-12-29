@@ -9,11 +9,18 @@ export default class TranslateGO {
     private readonly ignoreMap;
     private readonly translateGroupMap;
     private readonly nodeMap;
+    /** 畫面文字用到的參數名稱，這些屬性異動時要重新翻譯 */
+    private readonly argNames;
+    private observedArgCount;
     private readonly languageMapping;
     /** 伺服器端沒有 MutationObserver，不掃描畫面，只提供翻譯資料的功能 */
     private readonly mutationObserver;
     private db;
     private language;
+    private fallbackLanguage;
+    /** 翻譯前的 html lang，undefined 代表尚未改過，null 代表原本沒有設定 */
+    private originHtmlLang;
+    private htmlLang;
     private scanning;
     private languages;
     /**
@@ -23,6 +30,12 @@ export default class TranslateGO {
     setLanguageMapping(mapping: {
         [key: string]: string;
     }): void;
+    /**
+     * 設定備援語系，目前語系沒有翻譯的 key 改用這個語系，不傳入則停用。
+     * 備援語系的翻譯資料同樣要以 load 載入，可以在設定之後才載入
+     */
+    setFallbackLanguage(language?: string): void;
+    getFallbackLanguage(): string;
     getLanguage(): string;
     getLanguages(): string[];
     translate(language: string, force?: boolean): void;
@@ -43,10 +56,24 @@ export default class TranslateGO {
     removeEventListener(event: TranslateEvent, callback: Function): void;
     removeAllEventListener(target: any): void;
     get(key: string, args?: TranslateArgs, language?: string, group?: string): string;
+    /**
+     * 翻譯畫面上的元素，以元素的屬性作為參數，由 TranslateNode 使用
+     * @internal
+     */
+    getByAttributes(key: string, attributes: TranslateArgs, group?: string): string;
     getNotFoundKeys(): TranslateLanguageSource;
     getGroups(): string[];
     getGroupSource(): TranslateGroupSource;
     getLanguageSource(group: string): TranslateLanguageSource;
+    private resolveFallback;
+    /**
+     * 讓 html lang 與畫面的語系一致，目前語系與備援語系都沒有載入時不改
+     */
+    private updateHtmlLang;
+    /**
+     * 還原 html lang，已被程式改成其它語系時不覆蓋
+     */
+    private restoreHtmlLang;
     private doStart;
     private scanDocument;
     /**
@@ -71,6 +98,10 @@ export default class TranslateGO {
      * input 的 value 或 type 異動
      */
     private scanValue;
+    /**
+     * 參數異動，只影響使用該元素屬性的文字，不用掃描下層元素
+     */
+    private scanArgs;
     private scan;
     private scanPlaceholder;
     private scanText;

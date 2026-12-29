@@ -59,7 +59,7 @@ export default class TranslateNode {
         for (const name of this.node.getAttributeNames()) {
             args[name] = this.node.getAttribute(name);
         }
-        return this.translateGo.get(this.key, args, this.translateGo.getLanguage(), this.group);
+        return this.translateGo.getByAttributes(this.key, args, this.group);
     }
     alive() {
         return this.getNode().isConnected;
