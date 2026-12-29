@@ -29,6 +29,10 @@ export default class TranslateGO {
   private readonly translateGroupMap = new Map<Node, string>();
   private readonly nodeMap = new Map<Node, TranslateNode>();
 
+  /** 畫面文字用到的參數名稱，這些屬性異動時要重新翻譯 */
+  private readonly argNames = new Set<string>();
+  private observedArgCount = 0;
+
   private readonly languageMapping = {};
 
   /** 伺服器端沒有 MutationObserver，不掃描畫面，只提供翻譯資料的功能 */
@@ -170,6 +174,22 @@ export default class TranslateGO {
     return this.db.get(key, args, language, group);
   }
 
+  /**
+   * 翻譯畫面上的元素，以元素的屬性作為參數，由 TranslateNode 使用
+   * @internal
+   */
+  public getByAttributes(key: string, attributes: TranslateArgs, group?: string): string {
+    const names = new Set<string>();
+    const text = this.db.get(key, attributes, this.language, group, names);
+    names.forEach(name => {
+      // 大寫開頭或含空白的是翻譯 key，不會是屬性
+      if (/^[^A-Z\s]\S*$/.test(name)) {
+        this.argNames.add(name).add(name.toLowerCase());
+      }
+    });
+    return text;
+  }
+
   public getNotFoundKeys(): TranslateLanguageSource {
     return this.db.getNotFoundKeys();
   }
@@ -212,11 +232,15 @@ export default class TranslateGO {
     const map = new Map<Node, TranslateNode>();
     const scans = new Set<Node>();
     const ignores = new Set<Node>();
+    const argTargets = new Set<HTMLElement>();
     let removed = false;
     mutations.forEach((mutation) => {
       const target = mutation.target;
       switch (mutation.type) {
         case 'attributes':
+          if (this.argNames.has(mutation.attributeName)) {
+            argTargets.add(<HTMLElement>target);
+          }
           switch (mutation.attributeName.toLowerCase()) {
             case TranslateConst.TranslateKey:
               if (!(<HTMLElement>target).getAttribute(TranslateConst.TranslateKey)) {
@@ -232,8 +256,10 @@ export default class TranslateGO {
             case 'placeholder':
               scans.add(target);
               break;
-            default:
+            case 'value':
+            case 'type':
               this.scanValue(target, map);
+              break;
           }
           break;
         case 'characterData':
@@ -256,8 +282,11 @@ export default class TranslateGO {
         this.scan(<HTMLElement>node, map);
       }
     });
+    argTargets.forEach(element => this.scanArgs(element, map));
     if (map.size > 0) {
       this.doTranslate(map);
+    } else if (this.argNames.size != this.observedArgCount) {
+      this.addEvents();
     }
     if (map.size > 0 || removed) {
       this.clearRemoveNode();
@@ -294,8 +323,9 @@ export default class TranslateGO {
    */
   private addEvents() {
     if (this.scanning) {
+      this.observedArgCount = this.argNames.size;
       this.mutationObserver.observe(document.documentElement, {
-        attributeFilter: ['value', 'type', 'placeholder', TranslateConst.TranslateKey, TranslateConst.TranslateGroup, TranslateConst.IgnoreAttributeName]
+        attributeFilter: ['value', 'type', 'placeholder', TranslateConst.TranslateKey, TranslateConst.TranslateGroup, TranslateConst.IgnoreAttributeName, ...this.argNames]
         , attributes: true
         , childList: true
         , characterData: true
@@ -318,6 +348,21 @@ export default class TranslateGO {
     if (!(target instanceof HTMLInputElement) || !target.isConnected || this.ignore(target)) { return; }
     const key = target.type == 'submit' ? target.getAttribute(TranslateConst.TranslateKey) : '';
     this.addNode(new TranslateNodeSubmit(this, target, this.findGroup(target), key), map);
+  }
+
+  /**
+   * 參數異動，只影響使用該元素屬性的文字，不用掃描下層元素
+   */
+  private scanArgs(element: HTMLElement, map: Map<Node, TranslateNode>) {
+    if (!element.isConnected || this.ignore(element)) { return; }
+    if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+      || element.getAttribute(TranslateConst.TranslateKey)) {
+      this.scan(element, map);
+      return;
+    }
+    element.childNodes.forEach(child => {
+      if (child instanceof Text) { this.scanText(child, map); }
+    });
   }
 
   private scan(node: HTMLElement, map?: Map<Node, TranslateNode>) {
@@ -502,5 +547,6 @@ export default class TranslateGO {
     this.nodeMap.clear();
     this.ignoreMap.clear();
     this.translateGroupMap.clear();
+    this.argNames.clear();
   }
 }

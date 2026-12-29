@@ -214,6 +214,13 @@ translateGO.getNotFoundKeys();
   <div arg1="true">arg1 = {arg1}</div>
 	```
 
+	屬性變更後會重新翻譯。HTML 的屬性名稱不分大小寫，參數可以用駝峰命名，但要以小寫開頭：
+
+	```html
+	<!-- Order: '{userName} 您好' -->
+	<div userName="Clare">{Order}</div>
+	```
+
 
 
 ## TranslateGO 功能：

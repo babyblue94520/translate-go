@@ -1,5 +1,5 @@
 import { TranslateEvent } from '../translate-go/constant';
-import TranslateGO from '../translate-go/translate-go';
+import TranslateGO, { getTranslateGO } from '../translate-go/translate-go';
 
 /** 等待 MutationObserver 處理完成 */
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -9,6 +9,8 @@ describe('TranslateGO', () => {
   let box: HTMLElement;
 
   beforeEach(() => {
+    // 工具列測試使用的全域 TranslateGO 會監聽同一個頁面，先停止才不會互相影響
+    getTranslateGO().stop();
     box = document.createElement('div');
     document.body.appendChild(box);
     go = new TranslateGO();
@@ -299,6 +301,91 @@ describe('TranslateGO', () => {
       await flush();
       expect(box.textContent).toBe('a-en'.repeat(200));
       expect(scan.calls.count()).toBeLessThan(1000);
+    });
+  });
+
+  describe('attribute arguments', () => {
+    it('follows changed, added and removed arguments', async () => {
+      const el = await render('<p name="Bob">{Hi}</p>');
+      expect(el.textContent).toBe('hi Bob');
+      el.setAttribute('name', 'Amy');
+      await flush();
+      expect(el.textContent).toBe('hi Amy');
+      el.removeAttribute('name');
+      await flush();
+      expect(el.textContent).toBe('hi {name}');
+      el.setAttribute('name', 'Eve');
+      await flush();
+      expect(el.textContent).toBe('hi Eve');
+      go.stop();
+      expect(el.textContent).toBe('{Hi}');
+    });
+
+    it('translates a bare argument that is set after the text was seen', async () => {
+      const el = await render('<p>arg1 = {arg1}</p>');
+      expect(el.textContent).toBe('arg1 = {arg1}');
+      el.setAttribute('arg1', 'true');
+      await flush();
+      expect(el.textContent).toBe('arg1 = true');
+    });
+
+    it('follows arguments of translateKey, placeholder and submit', async () => {
+      await render('<i translateKey="{Hi}" name="Bob"></i><input placeholder="{Hi}" name="Bob">'
+        + '<textarea placeholder="{Hi}" name="Bob"></textarea><input type="submit" value="{Hi}" name="Bob">');
+      const [key, input, textarea, submit] = Array.from(box.children) as HTMLInputElement[];
+      const texts = () => [key.textContent, input.placeholder, textarea.placeholder, submit.value];
+      expect(texts()).toEqual(Array(4).fill('hi Bob'));
+      Array.from(box.children).forEach(el => el.setAttribute('name', 'Amy'));
+      await flush();
+      expect(texts()).toEqual(Array(4).fill('hi Amy'));
+    });
+
+    it('follows an argument that only the new language uses', async () => {
+      go.load('zh-TW', { Hi: '{title} 您好' }, 'main');
+      const el = await render('<p name="Bob" title="T1">{Hi}</p>');
+      go.translate('zh-TW');
+      expect(el.textContent).toBe('T1 您好');
+      el.setAttribute('title', 'T2');
+      await flush();
+      expect(el.textContent).toBe('T2 您好');
+    });
+
+    it('only updates the element itself and respects notTranslate', async () => {
+      await render('<p name="Bob">{Hi}<b>{Hi}</b></p><p notTranslate name="Bob">{Hi}</p>');
+      Array.from(box.children).forEach(el => el.setAttribute('name', 'Amy'));
+      await flush();
+      expect(box.children[0].textContent).toBe('hi Amyhi {name}');
+      expect(box.children[1].textContent).toBe('{Hi}');
+    });
+
+    it('keeps plain content that replaced a translated one', async () => {
+      const el = await render('<p name="Bob">{Hi}</p>');
+      el.firstChild.nodeValue = 'plain';
+      el.setAttribute('name', 'Amy');
+      await flush();
+      expect(el.textContent).toBe('plain');
+    });
+
+    it('supports camelCase arguments', async () => {
+      go.load('en', { Order: '{userName} has {orderCount}' }, 'main');
+      const el = await render('<p userName="Bob" orderCount="1">{Order}</p>');
+      expect(el.textContent).toBe('Bob has 1');
+      el.setAttribute('orderCount', '2');
+      await flush();
+      expect(el.textContent).toBe('Bob has 2');
+      const other = document.createElement('p');
+      other.textContent = '{Order}';
+      box.appendChild(other);
+      await flush();
+      expect(other.textContent).toBe('{userName} has {orderCount}');
+    });
+
+    it('does not let attributes replace keys that differ in case', async () => {
+      go.load('en', { Name: 'name-en', userName: 'user-en' }, 'main');
+      await render('<p name="Bob">{Name}</p><p username="Bob">{userName}</p><p type="t">{Type}</p>');
+      expect(Array.from(box.children).map(el => el.textContent)).toEqual(['name-en', 'user-en', '{Type}']);
+      expect(go.getNotFoundKeys()['en']['Type']).toBe('Type');
+      expect(go.get('{fullName}', { fullname: 'Bob' })).toBe('{fullName}');
     });
   });
 });
