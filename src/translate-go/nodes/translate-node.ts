@@ -56,14 +56,24 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
   public translate(): string {
     const text = this.getTranslateText();
     if (text) {
-      if (this.getValue() != text) {
-        this.setValue(text);
+      const value = this.keepSpace(text);
+      if (this.getValue() != value) {
+        this.setValue(value);
       }
     } else {
       this.setValue(this.originValue);
     }
     this.translatedValue = this.getValue();
     return text;
+  }
+
+  /**
+   * key 不含前後空白，寫回時補上，才不會與相鄰的元素黏在一起
+   */
+  private keepSpace(text: string): string {
+    if (this.specifiedKey) { return text; }
+    const start = this.originValue.indexOf(this.key);
+    return this.originValue.slice(0, start) + text + this.originValue.slice(start + this.key.length);
   }
 
   private getTranslateText(): string {

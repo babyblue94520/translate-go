@@ -366,7 +366,7 @@ export default class TranslateGO {
   }
 
   /**
-   * nottranslate 異動後，重新判斷該範圍是否忽略
+   * nottranslate 異動後，重新判斷該範圍是否忽略，改為忽略的還原成未翻譯的內容
    */
   private resetIgnore(targets: Set<Node>) {
     if (targets.size == 0) { return; }
@@ -378,6 +378,7 @@ export default class TranslateGO {
     this.nodeMap.forEach((v, k, m) => {
       if (k.isConnected && this.isInside(k, targets)
         && this.ignore(k instanceof Text ? this.getParent(k) : <HTMLElement>k)) {
+        v.destroy();
         m.delete(k);
       }
     });

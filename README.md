@@ -338,6 +338,8 @@ translateGO.getNotFoundKeys();
 	<div notTranslate>{Test}</div>
 	```
 
+	翻譯後才加上 `notTranslate` 會還原成原本的內容，移除後重新翻譯。
+
 ## 五. 開發
 
 需要 Node.js 22.22.3、24.15 或 26 以上版本。

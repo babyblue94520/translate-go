@@ -129,6 +129,40 @@ describe('TranslateGO', () => {
       expect(box.querySelectorAll('p')[2].textContent).toBe('{A}');
     });
 
+    it('keeps the whitespace around a text', async () => {
+      const html = '1. {A} <b>x</b>\n {B}\u00a0<i>{A}</i> {Late} ';
+      const el = await render(`<p>${html}</p>`);
+      const late = ' {Late} ';
+      expect(el.textContent).toBe(`1. a-en x\n b-en\u00a0a-en${late}`);
+
+      go.translate('zh-TW');
+      expect(el.textContent).toBe(`1. a-zh x\n b-zh\u00a0a-zh${late}`);
+
+      // 目前語系沒有翻譯時顯示 key，空白仍要保留
+      go.load('zh-TW', { Late: 'late-zh' }, 'main');
+      expect(el.textContent).toBe('1. a-zh x\n b-zh\u00a0a-zh late-zh ');
+      go.translate('en');
+      expect(el.textContent).toBe(`1. a-en x\n b-en\u00a0a-en${late}`);
+
+      // 重新掃描時不會重複加上空白
+      go.start();
+      (el.firstChild as Text).data = '  {B}  ';
+      await flush();
+      expect(el.textContent).toBe(`  b-en  x\n b-en\u00a0a-en${late}`);
+
+      go.stop();
+      expect(el.textContent).toBe('  {B}  x\n {B}\u00a0{A} {Late} ');
+    });
+
+    it('keeps the whitespace around placeholders and submit values', async () => {
+      await render('<input placeholder=" {A} "><input type="submit" value=" {A} "><p translateKey="{A}"> old </p>');
+      const [input, submit] = Array.from(box.querySelectorAll('input'));
+      expect(input.placeholder).toBe(' a-en ');
+      expect(submit.value).toBe(' a-en ');
+      // 指定 key 時取代整個內容，不沿用原本的空白
+      expect(box.querySelector('p').textContent).toBe('a-en');
+    });
+
     it('translates a key loaded after the text was already seen', async () => {
       const el = await render('<p>{Late}</p>');
       expect(el.textContent).toBe('{Late}');
@@ -252,13 +286,37 @@ describe('TranslateGO', () => {
       el.setAttribute('notTranslate', '');
       await flush();
       go.translate('zh-TW');
-      expect(el.textContent).toBe('a-en');
+      expect(el.textContent).toBe('{A}');
       el.querySelector('p').textContent = '{B}';
       await flush();
       expect(el.textContent).toBe('{B}');
       el.removeAttribute('notTranslate');
       await flush();
       expect(el.textContent).toBe('b-zh');
+    });
+
+    it('restores the original content when notTranslate is added', async () => {
+      const el = await render('<div>{A} <input placeholder="{A}"><input type="submit" value="{A}"><p translateKey="{A}">old</p><i>{A}</i></div>');
+      const [input, submit] = Array.from(el.querySelectorAll('input'));
+      const read = () => [el.firstChild.textContent, input.placeholder, submit.value, el.querySelector('p').textContent, el.querySelector('i').textContent];
+      expect(read()).toEqual(['a-en ', 'a-en', 'a-en', 'a-en', 'a-en']);
+
+      // 已被程式改成其它內容的不還原
+      el.querySelector('i').textContent = 'plain';
+      el.setAttribute('notTranslate', '');
+      await flush();
+      expect(read()).toEqual(['{A} ', '{A}', '{A}', 'old', 'plain']);
+
+      // 忽略期間切換語系，移除後以新的語系翻譯
+      go.translate('zh-TW');
+      expect(read()).toEqual(['{A} ', '{A}', '{A}', 'old', 'plain']);
+      el.removeAttribute('notTranslate');
+      await flush();
+      expect(read()).toEqual(['a-zh ', 'a-zh', 'a-zh', 'a-zh', 'plain']);
+
+      el.setAttribute('notTranslate', '');
+      await flush();
+      expect(read()).toEqual(['{A} ', '{A}', '{A}', 'old', 'plain']);
     });
 
     it('translates an element that was detached while being scanned', async () => {
