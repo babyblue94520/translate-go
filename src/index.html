@@ -1,108 +1,561 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-TW">
   <head>
     <meta charset="utf-8" />
-    <title>{TranslateGO}</title>
+    <title>{PageTitle}</title>
     <base href="/" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <style>
-      .container {
-        padding: 1em;
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        /* 留空間給左下角的工具列 */
+        padding-bottom: 80px;
+        background: #f2f5f8;
+        color: #1f2933;
+        font: 15px/1.6 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+      }
+      header,
+      main {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      header {
+        padding-top: 28px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 24px;
+      }
+      header p {
+        max-width: 48em;
+        margin: 0;
+        color: #586575;
+      }
+      .summary {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 10px 0;
+        background: #f2f5f8;
+        border-bottom: 1px solid #dfe4ea;
+      }
+      .summary div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 17px;
+      }
+      .case {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 6fr);
+        gap: 8px 24px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #dfe4ea;
+      }
+      .case + .case {
+        border-top: 0;
+      }
+      h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .case p {
+        margin: 2px 0 0;
+        color: #586575;
+      }
+      .controls {
+        margin-top: 8px;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      button,
+      input {
+        min-height: 32px;
+        padding: 4px 10px;
+        border: 1px solid #b9c2cd;
+        border-radius: 6px;
+        background: #fff;
+        color: inherit;
+        font: inherit;
+      }
+      button,
+      input[type="submit"] {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #e8f1fb;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      input[type="checkbox"] {
+        min-height: 0;
+        width: 16px;
+        height: 16px;
+      }
+      textarea {
+        width: 100%;
+        padding: 4px 10px;
+        border: 1px solid #b9c2cd;
+        border-radius: 6px;
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid #1769c2;
+        outline-offset: 1px;
+      }
+      pre {
+        margin: 0;
+        padding: 10px 12px;
+        overflow-wrap: anywhere;
+        background: #f2f5f8;
+        border-radius: 6px;
+        font: 13px/1.6 ui-monospace, Consolas, Menlo, monospace;
+        white-space: pre-wrap;
+      }
+      .sample {
+        overflow-wrap: anywhere;
+      }
+      .sample input {
+        max-width: 100%;
+        margin: 0 4px 4px 0;
+      }
+      .verdict {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #dfe4ea;
+        color: #586575;
+        white-space: pre-wrap;
+      }
+      .verdict b {
+        margin-right: 8px;
+      }
+      .same {
+        color: #1b7340;
+      }
+      .different {
+        color: #8a5300;
+      }
+      @media (max-width: 860px) {
+        .case {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
     </style>
   </head>
 
   <body>
-    <div class="container">
-      <fieldset>
-        <legend>{DirectTranslate}</legend>
-        <div>{Test1}</div>
-        <div>{Test1}: <span>test</span> {Test5} aaa</div>
-      </fieldset>
-      <fieldset>
-        <legend>{SpecifyTheKeyToTranslation}</legend>
-        <div translateKey="{Test2}">Tessaaa</div>
-      </fieldset>
-      <fieldset>
-        <legend>Submit Input</legend>
-        <input type="submit" value="{Test1}" />
-        <input type="submit" translateKey="{Test2}" />
-      </fieldset>
-      <fieldset>
-        <legend>Input Placeholder</legend>
-        <input placeholder="{Test3}" />
-        <input placeholder="{Test66}" />
-      </fieldset>
-      <fieldset>
-        <legend>{NotTranslate}</legend>
-        <div notTranslate>
-          <div>{Test5}</div>
-          <input placeholder="{Test5}" />
-          <input type="submit" value="{Test5}" />
-          <input type="submit" translateKey="{Test5}" />
-        </div>
-      </fieldset>
-      <fieldset>
-        <div>
-          <span arg1="true">arg1 = {arg1}</span>
-        </div>
-      </fieldset>
-      <fieldset translateGroup="group2">
-        <legend>Group2</legend>
-        <div>{Test1}</div>
-        <div>{Test1}: <span>test</span> {Test5} aaa</div>
-      </fieldset>
+    <header>
+      <h1>{PageTitle}</h1>
+      <p notTranslate>
+        每個情境依序列出說明、寫法與實際畫面，並自動比對預期結果。用左下角的工具列切換語系、停止翻譯或編輯翻譯資料，畫面會立即更新。
+      </p>
+    </header>
+    <div class="summary" notTranslate>
+      <div role="status" id="summary"></div>
     </div>
+    <main id="cases"></main>
+
     <script>
-      window.addEventListener("load", onLoad);
-
-      function onLoad() {
-        let toolbar = document.createElement("translate-toolbar");
-        document.body.appendChild(toolbar);
-        toolbar.onLanguageChange = function (...args) {
-          console.log("onLanguageChange", args);
-        };
-
+      (function () {
         var sources = {
           en: {
-            NotTranslate: "Don't translate blocks",
-            TranslateGO: "TranslateGO",
-            DirectTranslate: "Direct translate",
-            SpecifyTheKeyToTranslation: "Specify the key to translation",
-            Test1: "Test 1",
-            Test2: "Test 2",
-            Test3: "Test 3",
-            Test4: "Test 4",
-            Test5: "Test 5",
+            PageTitle: "TranslateGO scenarios",
+            Hello: "Hello",
+            World: "World",
+            Greeting: "{Hello}, {World}!",
+            Send: "Send",
+            Search: "Search products",
+            Note: "Leave a note",
+            Order: "Hi {userName}, your order is confirmed",
+            Unpaid: "Unpaid",
+            Paid: "Paid",
+            Item: "New item",
+            OnlyEnglish: "Only available in English",
           },
           "zh-TW": {
-            NotTranslate: "不翻譯區塊",
-            TranslateGO: "Title也可以翻",
-            DirectTranslate: "直接翻譯",
-            SpecifyTheKeyToTranslation: "指定 Key",
-            Test1: "測試1",
-            Test2: "測試2",
-            Test3: "測試3",
-            Test4: "測試4",
-            Test5: "測試5",
+            PageTitle: "TranslateGO 測試情境",
+            Hello: "您好",
+            World: "世界",
+            Greeting: "{Hello}，{World}！",
+            Send: "送出",
+            Search: "搜尋商品",
+            Note: "留下備註",
+            Order: "{userName} 您好，訂單已成立",
+            Unpaid: "未付款",
+            Paid: "已付款",
+            Item: "新項目",
           },
         };
-        let translateGO = getTranslateGO();
-
-        translateGO.loadAll(sources, "test");
-
-        var group2 = {
-          en: {
-            Test1: "group2 Test 1",
-          },
-          "zh-TW": {
-            Test1: "group2 測試1",
-          },
+        var shopSources = {
+          en: { Hello: "Welcome to the shop" },
+          "zh-TW": { Hello: "歡迎光臨" },
         };
-        translateGO.loadAll(group2, "group2");
-      }
+        // 按下按鈕後才載入
+        var lateSources = {
+          en: { Coupon: "10% off coupon" },
+          "zh-TW": { Coupon: "九折優惠券" },
+        };
+
+        var translateGO;
+        // 情境的操作狀態，預期結果會跟著改變
+        var state = { userName: "Clare", notTranslate: true, paid: false, items: 1, late: false, fallback: false };
+
+        // expected 依序為英文、中文、停止翻譯時的內容
+        var sections = [
+          {
+            title: "文字",
+            cases: [
+              {
+                title: "直接寫 key",
+                note: "用大括號包住 key。",
+                code: "<div>{Hello}</div>",
+                expected: ["Hello", "您好", "{Hello}"],
+              },
+              {
+                title: "混合一般文字與子元素",
+                note: "只翻譯 key，其他文字與元素保留。",
+                code: "<div>1. {Hello} <b>TranslateGO</b> {World}</div>",
+                expected: ["1. Hello TranslateGO World", "1. 您好 TranslateGO 世界", "1. {Hello} TranslateGO {World}"],
+              },
+              {
+                title: "翻譯內容包含其他 key",
+                note: "Greeting 的內容是 {Hello} 與 {World} 的組合。",
+                code: "<div>{Greeting}</div>",
+                expected: ["Hello, World!", "您好，世界！", "{Greeting}"],
+              },
+              {
+                title: "以屬性指定 key",
+                note: "停止翻譯後會還原成元素原本的文字。",
+                code: '<div translateKey="{Hello}">原本的文字</div>',
+                expected: ["Hello", "您好", "原本的文字"],
+              },
+            ],
+          },
+          {
+            title: "表單",
+            cases: [
+              {
+                title: "placeholder",
+                note: "支援 input 與 textarea。",
+                code: '<input placeholder="{Search}" />\n<textarea placeholder="{Note}"></textarea>',
+                read: function (sample) {
+                  return readAll(sample, "placeholder");
+                },
+                expected: ["Search products / Leave a note", "搜尋商品 / 留下備註", "{Search} / {Note}"],
+              },
+              {
+                title: "送出按鈕",
+                note: "可以寫在 value，或用 translateKey 指定。",
+                code: '<input type="submit" value="{Send}" />\n<input type="submit" value="OK" translateKey="{Send}" />',
+                read: function (sample) {
+                  return readAll(sample, "value");
+                },
+                expected: ["Send / Send", "送出 / 送出", "{Send} / OK"],
+              },
+            ],
+          },
+          {
+            title: "參數",
+            cases: [
+              {
+                title: "以元素屬性帶入參數",
+                note: "修改名字，畫面會重新翻譯。",
+                code: '<div userName="Clare">{Order}</div>',
+                controls: function (box, sample) {
+                  addInput(box, "userName", state.userName, function (value) {
+                    state.userName = value;
+                    sample.firstElementChild.setAttribute("userName", value);
+                  });
+                },
+                expected: function () {
+                  return ["Hi " + state.userName + ", your order is confirmed", state.userName + " 您好，訂單已成立", "{Order}"];
+                },
+              },
+              {
+                title: "在程式中取得翻譯",
+                note: "停止翻譯畫面後仍可使用。",
+                code: 'translateGO.get("{Order}", { userName: "Clare" })',
+                run: function () {
+                  return translateGO.get("{Order}", { userName: "Clare" });
+                },
+                expected: ["Hi Clare, your order is confirmed", "Clare 您好，訂單已成立"],
+              },
+            ],
+          },
+          {
+            title: "翻譯範圍",
+            cases: [
+              {
+                title: "不翻譯的區塊",
+                note: "取消勾選會移除 notTranslate，內容改為翻譯。",
+                code: "<div notTranslate>{Hello}</div>",
+                controls: function (box, sample) {
+                  addCheckbox(box, "notTranslate", state.notTranslate, function (checked) {
+                    state.notTranslate = checked;
+                    sample.firstElementChild.toggleAttribute("notTranslate", checked);
+                  });
+                },
+                expected: function () {
+                  return state.notTranslate ? ["{Hello}", "{Hello}", "{Hello}"] : ["Hello", "您好", "{Hello}"];
+                },
+              },
+              {
+                title: "指定群組",
+                note: "同一個 key 在 shop 群組有不同的翻譯。shop 沒有 World，所以保留原本的 key。",
+                code: '<div translateGroup="shop">{Hello} {World}</div>',
+                expected: ["Welcome to the shop {World}", "歡迎光臨 {World}", "{Hello} {World}"],
+              },
+            ],
+          },
+          {
+            title: "動態更新",
+            cases: [
+              {
+                title: "加入新元素",
+                note: "監聽畫面，新加入的元素會自動翻譯。",
+                code: "<div>{Item}</div>",
+                controls: function (box, sample) {
+                  addButton(box, "加入一個元素", function () {
+                    state.items++;
+                    var item = document.createElement("div");
+                    item.textContent = "{Item}";
+                    sample.appendChild(item);
+                  });
+                },
+                read: function (sample) {
+                  return Array.from(sample.children, function (item) {
+                    return item.textContent;
+                  }).join(" / ");
+                },
+                expected: function () {
+                  return ["New item", "新項目", "{Item}"].map(function (text) {
+                    return Array(state.items).fill(text).join(" / ");
+                  });
+                },
+              },
+              {
+                title: "由程式改變文字",
+                note: "寫入新的 key 後會重新翻譯。",
+                code: "<div>{Unpaid}</div>",
+                controls: function (box, sample) {
+                  addButton(box, "切換付款狀態", function () {
+                    state.paid = !state.paid;
+                    sample.firstElementChild.textContent = state.paid ? "{Paid}" : "{Unpaid}";
+                  });
+                },
+                expected: function () {
+                  return state.paid ? ["Paid", "已付款", "{Paid}"] : ["Unpaid", "未付款", "{Unpaid}"];
+                },
+              },
+              {
+                title: "較晚載入翻譯資料",
+                note: "載入前顯示 key，載入後自動更新。",
+                code: "<div>{Coupon}</div>",
+                controls: function (box) {
+                  var button = addButton(box, "載入翻譯資料", function () {
+                    state.late = true;
+                    button.disabled = true;
+                    translateGO.loadAll(lateSources, "test");
+                  });
+                },
+                expected: function () {
+                  return state.late ? ["10% off coupon", "九折優惠券", "{Coupon}"] : ["{Coupon}", "{Coupon}", "{Coupon}"];
+                },
+              },
+            ],
+          },
+          {
+            title: "缺少翻譯",
+            cases: [
+              {
+                title: "所有語系都沒有的 key",
+                note: "保留原本的 key，方便發現漏翻。",
+                code: "<div>{NoSuchKey}</div>",
+                expected: ["{NoSuchKey}", "{NoSuchKey}", "{NoSuchKey}"],
+              },
+              {
+                title: "備援語系",
+                note: "這個 key 只有英文。切換到 zh-TW 後勾選，會改用英文顯示。",
+                code: "<div>{OnlyEnglish}</div>",
+                controls: function (box) {
+                  addCheckbox(box, 'setFallbackLanguage("en")', state.fallback, function (checked) {
+                    state.fallback = checked;
+                    translateGO.setFallbackLanguage(checked ? "en" : undefined);
+                  });
+                },
+                expected: function () {
+                  var english = "Only available in English";
+                  return [english, state.fallback ? english : "{OnlyEnglish}", "{OnlyEnglish}"];
+                },
+              },
+            ],
+          },
+        ];
+
+        var cases = [];
+
+        function readAll(sample, name) {
+          return Array.from(sample.querySelectorAll("input, textarea"), function (element) {
+            return element[name];
+          }).join(" / ");
+        }
+
+        // 說明、程式碼與比對結果含有 {key}，要保留原文
+        function createPlain(tag, parent, text, className) {
+          var element = create(tag, parent, "", className);
+          element.setAttribute("notTranslate", "");
+          element.textContent = text;
+          return element;
+        }
+
+        function create(tag, parent, text, className) {
+          var element = document.createElement(tag);
+          if (text) element.textContent = text;
+          if (className) element.className = className;
+          parent.appendChild(element);
+          return element;
+        }
+
+        function addButton(box, text, onClick) {
+          var button = create("button", box, text);
+          button.type = "button";
+          button.addEventListener("click", function () {
+            onClick();
+            refreshLater();
+          });
+          return button;
+        }
+
+        function addInput(box, text, value, onInput) {
+          var label = create("label", box, text);
+          var input = create("input", label);
+          input.value = value;
+          input.addEventListener("input", function () {
+            onInput(input.value);
+            refreshLater();
+          });
+        }
+
+        function addCheckbox(box, text, checked, onChange) {
+          var label = create("label", box);
+          var input = create("input", label);
+          input.type = "checkbox";
+          input.checked = checked;
+          create("span", label, text);
+          input.addEventListener("change", function () {
+            onChange(input.checked);
+            refreshLater();
+          });
+        }
+
+        function render() {
+          var root = document.getElementById("cases");
+          sections.forEach(function (section) {
+            create("h2", root, section.title);
+            section.cases.forEach(function (item) {
+              var row = create("section", root, "", "case");
+              var intro = createPlain("div", row, "");
+              create("h3", intro, item.title);
+              create("p", intro, item.note);
+              createPlain("pre", row, item.code);
+              var result = create("div", row);
+              var sample = create("div", result, "", "sample");
+              if (!item.run) sample.innerHTML = item.code;
+              if (item.controls) item.controls(create("div", intro, "", "controls"), sample);
+              cases.push({ item: item, sample: sample, verdict: createPlain("div", result, "", "verdict") });
+            });
+          });
+        }
+
+        function refresh() {
+          var language = translateGO.getLanguage();
+          var scanning = translateGO.isScanning();
+          var index = ["en", "zh-TW"].indexOf(language);
+          var same = 0;
+          var total = 0;
+          cases.forEach(function (entry) {
+            var item = entry.item;
+            if (item.run) entry.sample.textContent = item.run();
+            var actual = (item.read ? item.read(entry.sample) : entry.sample.textContent).trim();
+            var expected = typeof item.expected == "function" ? item.expected() : item.expected;
+            expected = expected[scanning || item.run ? index : 2];
+            entry.verdict.textContent = "";
+            if (expected == undefined) {
+              entry.verdict.textContent = "這個語系沒有預期結果";
+              return;
+            }
+            total++;
+            if (actual == expected) {
+              same++;
+              create("b", entry.verdict, "符合預期", "same");
+            } else {
+              create("b", entry.verdict, "與預期不同", "different");
+              create("span", entry.verdict, "預期：" + expected);
+            }
+          });
+
+          var summary = document.getElementById("summary");
+          summary.textContent = "";
+          create("span", summary, "語系：" + language);
+          create("span", summary, scanning ? "翻譯中" : "已停止，顯示原文");
+          if (total > 0) {
+            create("b", summary, same + " / " + total + " 個情境符合預期", same == total ? "same" : "different");
+          }
+          if (same < total) {
+            create("span", summary, "若您修改過翻譯資料，結果不同是正常的。");
+          }
+        }
+
+        // 等 TranslateGO 處理完畫面異動再比對
+        var timer;
+        function refreshLater() {
+          clearTimeout(timer);
+          timer = setTimeout(refresh, 50);
+        }
+
+        render();
+
+        window.addEventListener("load", function () {
+          translateGO = getTranslateGO();
+          translateGO.loadAll(sources, "test");
+          translateGO.loadAll(shopSources, "shop");
+          // 瀏覽器語系沒有翻譯資料時，選擇最接近的語系
+          if (translateGO.getLanguages().indexOf(translateGO.getLanguage()) == -1) {
+            translateGO.translate(/^zh/i.test(translateGO.getLanguage()) ? "zh-TW" : "en");
+          }
+
+          translateGO.addEventListener("languageChanged", refreshLater);
+          translateGO.addEventListener("sourceChanged", refreshLater);
+          // 開始與停止翻譯沒有事件，由畫面的異動得知
+          var observer = new MutationObserver(refreshLater);
+          cases.forEach(function (entry) {
+            if (!entry.item.run) {
+              observer.observe(entry.sample, { attributes: true, childList: true, characterData: true, subtree: true });
+            }
+          });
+          refreshLater();
+
+          document.body.appendChild(document.createElement("translate-toolbar"));
+        });
+      })();
     </script>
   </body>
 </html>
