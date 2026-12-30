@@ -1,0 +1,15 @@
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+
+  .ttb-field {
+    flex: 1 1 14em;
+  }
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

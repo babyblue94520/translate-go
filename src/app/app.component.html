@@ -1,35 +1,40 @@
-<div class="ttb-bar">
-  @if (!translateGO.isScanning()) {
+<div class="ttb-bar" role="toolbar" [attr.aria-label]="text().Toolbar" notTranslate>
+  @if (showToolbar) {
     <button
-      class="ttb-button cui-icon-play"
-      (click)="start()"
+      type="button"
+      class="ttb-button ttb-icon {{ translateGO.isScanning() ? 'ttb-ghost cui-icon-stop' : 'ttb-primary cui-icon-play' }}"
+      [title]="translateGO.isScanning() ? text().Stop : text().Start"
+      [attr.aria-label]="translateGO.isScanning() ? text().Stop : text().Start"
+      (click)="translateGO.isScanning() ? stop() : start()"
     ></button>
-  }
-  @if (translateGO.isScanning()) {
     <button
-      class="ttb-button bg-accent cui-icon-stop"
-      (click)="stop()"
-    ></button>
+      type="button"
+      class="ttb-button cui-icon-edit"
+      [title]="toolView.hasChange() ? text().Unsaved : text().EditTitle"
+      (click)="openToolDialog()"
+    >{{ text().Edit }}@if (toolView.hasChange()) {<span class="ttb-dot"></span>}</button>
+    <select
+      class="ttb-input"
+      [title]="text().SwitchLanguage"
+      [attr.aria-label]="text().SwitchLanguage"
+      [(ngModel)]="currentLanguage"
+      (ngModelChange)="onLanguageSelected()"
+    >
+      @if (languages.indexOf(currentLanguage) === -1) {
+        <option [value]="currentLanguage" disabled>{{ text().NotLoaded(currentLanguage) }}</option>
+      }
+      @for (lang of languages; track lang) {
+        <option [value]="lang">{{ lang }}</option>
+      }
+    </select>
   }
   <button
-    class="ttb-button cui-icon-edit {{ showToolDialog ? 'bg-dark' : '' }}"
-    (click)="openToolDialog()"
+    type="button"
+    class="ttb-button ttb-ghost ttb-icon {{ showToolbar ? 'cui-icon-prev' : 'cui-icon-translate' }}"
+    [title]="showToolbar ? text().Collapse : text().Expand"
+    [attr.aria-label]="showToolbar ? text().Collapse : text().Expand"
+    [attr.aria-expanded]="showToolbar"
+    (click)="openOrClose()"
   ></button>
-  <select
-    class="ttb-bar-select"
-    [(ngModel)]="currentLanguage"
-    (ngModelChange)="onLanguageSelected()"
-    >
-    @for (lang of languages; track lang) {
-      <option [value]="lang">{{ lang }}</option>
-    }
-  </select>
-  <button
-    class="ttb-button small {{ showToolbar ? 'bg-dark' : '' }}"
-    #ocButton
-    (click)="openOrClose($event)"
-    >
-    {{ showToolbar ? "✖" : "❱" }}
-  </button>
 </div>
-<tool-view [onSave]="onSave"></tool-view>
+<tool-view #toolView [onSave]="onSave"></tool-view>

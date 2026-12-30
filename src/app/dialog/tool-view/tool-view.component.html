@@ -1,82 +1,78 @@
-<app-dialog #sourceDialog [windowSize]="'full'">
-  <div class="ttb-tool view">
-    <app-shrink>
-      <div shrink-title [innerText]="ToolbarKey.Settings"></div>
-      <div class="ttb-flex-row">
-        <div class="ttb-flex-shrink">
-          <div>
-            <button
-              class="ttb-button cui-icon-add"
-              [disabled]="isDisableLanguageButton()"
-              (click)="addLanguage()"
-            ></button>
-          </div>
-          <div style="width: 10em">
-            <div class="ttb-field">
-              <input type="text" [(ngModel)]="newLanguage" />
-              <label [innerText]="ToolbarKey.Language"></label>
-              <div class="error-message">{{ newLanguageMessage }}</div>
-            </div>
-          </div>
-        </div>
-        <div>
-          @for (language of languages; track language) {
-            <div class="ttb-flex-block">
-              <button
-                class="ttb-button none small cui-icon-remove"
-                (click)="removeLanguage(language)"
-              ></button>
-              {{ language }}
-            </div>
-          }
-        </div>
-      </div>
-      <div class="ttb-flex-row">
-        <div class="ttb-flex-shrink">
+<app-dialog #sourceDialog [windowSize]="'full'" [title]="text().Title" [onClose]="onClose">
+  <div class="view">
+    <div class="languages">
+      <span class="caption">{{ text().Languages }}</span>
+      @for (language of languages; track language) {
+        <span class="ttb-chip">
+          {{ language }}
           <button
-            class="ttb-button cui-icon-add"
-            [disabled]="isDisableGroupButton()"
-            (click)="addGroup()"
+            type="button"
+            class="ttb-button ttb-ghost ttb-icon ttb-danger cui-icon-close"
+            [title]="text().RemoveLanguage(language)"
+            [attr.aria-label]="text().RemoveLanguage(language)"
+            (click)="removeLanguage(language)"
           ></button>
-        </div>
-        <div>
-          <div class="ttb-field">
-            <input type="text" [(ngModel)]="newGroup" />
-            <label [innerText]="ToolbarKey.Group"></label>
-          </div>
-        </div>
-      </div>
-      <div class="ttb-flex-row">
-        <div class="ttb-flex-shrink">
-          <button
-            class="ttb-button"
-            [innerText]="ToolbarKey.Import"
-            (click)="openSourceDialog()"
-          ></button>
-        </div>
-      </div>
-    </app-shrink>
+        </span>
+      }
+      <app-inline-input
+        icon="cui-icon-add"
+        placeholder="zh-TW"
+        [label]="text().AddLanguage"
+        [validate]="validateLanguage"
+        (confirmed)="addLanguage($event)"
+      ></app-inline-input>
+      <button
+        type="button"
+        class="ttb-button import cui-icon-upload"
+        (click)="openSourceDialog()"
+      >{{ text().Import }}</button>
+    </div>
 
-    <app-tab-group class="view-content column">
-      @for (group of groups; track group; let i = $index) {
-        <app-tab
-          [onClose]="onGroupClose"
-          [value]="group"
-          >
-          <div tab-label>
-            <h2>
-              {{ group }}
-            </h2>
-          </div>
+    <app-tab-group class="groups" [class.empty]="groups.length === 0">
+      @for (group of groups; track group) {
+        <app-tab [value]="group">
+          <span tab-label>{{ group }}@if (tool.changed) {<span class="ttb-dot" [title]="text().Unsaved"></span>}</span>
+          <span tab-actions class="actions">
+            <app-inline-input
+              icon="cui-icon-edit"
+              [iconOnly]="true"
+              [label]="text().RenameGroup"
+              [hint]="tool.changed ? text().RenameLocked : ''"
+              [initial]="group"
+              [disabled]="tool.changed"
+              [validate]="validateGroup"
+              (confirmed)="renameGroup(group, $event)"
+            ></app-inline-input>
+            <button
+              type="button"
+              class="ttb-button ttb-ghost ttb-icon ttb-danger cui-icon-remove"
+              [title]="text().RemoveGroup"
+              [attr.aria-label]="text().RemoveGroup"
+              (click)="removeGroup(group)"
+            ></button>
+          </span>
           <tool-tab
-            [(ngModel)]="groups[i]"
-            (ngModelChange)="onGroupChange(groups[i])"
+            #tool
+            [group]="group"
             [languages]="languages"
             [onSave]="onSave"
           ></tool-tab>
         </app-tab>
       }
+      <app-inline-input
+        tab-tools
+        icon="cui-icon-add"
+        [label]="text().AddGroup"
+        [validate]="validateGroup"
+        (confirmed)="addGroup($event)"
+      ></app-inline-input>
     </app-tab-group>
+    @if (groups.length === 0) {
+      <div class="ttb-empty">
+        <strong>{{ text().NoGroup }}</strong>
+        <span>{{ text().NoGroupHint }}</span>
+      </div>
+    }
   </div>
   <import-dialog [onImport]="importSource"></import-dialog>
 </app-dialog>

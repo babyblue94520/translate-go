@@ -1,11 +1,11 @@
 
-import { AfterViewInit, Component, ElementRef, Input, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Input, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslateEvent } from 'translate-go/constant';
 import { TranslateOnSave, TranslateToolbar } from 'translate-go/interface';
 import { getTranslateGO } from 'translate-go/translate-go';
-import ToolbarKey from 'ts/translate/toolbar.key';
-import { toolbarSources } from 'ts/translate/toolbar.sources';
+import { toolbarText } from 'ts/translate/toolbar.text';
+import { Preference } from 'ts/util/preference';
 import { ToolViewComponent } from './dialog/tool-view/tool-view.component';
 
 
@@ -18,19 +18,15 @@ import { ToolViewComponent } from './dialog/tool-view/tool-view.component';
   imports: [FormsModule, ToolViewComponent]
 })
 export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar {
-  public readonly ToolbarKey = ToolbarKey;
+  public readonly text = toolbarText;
 
   public readonly translateGO = getTranslateGO();
 
-  private readonly toolbarGroup = 'toolbar';
+  public showToolbar = Preference.get('expanded', true);
 
-  public showToolbar = true;
+  public languages: string[] = [];
 
-  public showToolDialog = false;
-
-  public languages = [];
-
-  public currentLanguage;
+  public currentLanguage: string;
 
   @ViewChild(ToolViewComponent)
   private viewDialog: ToolViewComponent;
@@ -38,7 +34,7 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
   @Input()
   public onSave: TranslateOnSave;
 
-  constructor(private elementRef: ElementRef) {
+  constructor(private cdf: ChangeDetectorRef) {
     this.translateGO.setLanguageMapping({
       'zh': 'zh-TW'
     });
@@ -46,19 +42,17 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
     space.className = 'ttb-space';
     document.body.appendChild(space);
 
-    this.translateGO.addEventListener(TranslateEvent.SourceChanged, () => {
-      this.languages = this.translateGO.getLanguages();
-    }, this);
-    this.translateGO.loadAll(toolbarSources, this.toolbarGroup);
-    this.currentLanguage = this.translateGO.getLanguage();
+    this.translateGO.addEventListener(TranslateEvent.SourceChanged, () => this.syncLanguage(), this);
+    this.translateGO.addEventListener(TranslateEvent.LanguageChanged, () => this.syncLanguage(), this);
+    this.syncLanguage();
   }
 
   ngAfterViewInit(): void {
-    this.translateGO.addEventListener(TranslateEvent.LanguageChanged, () => {
-      this.currentLanguage = this.translateGO.getLanguage();
-    }, this);
     this.start();
-    this.openToolDialog();
+    // 上次關閉過編輯視窗，重新整理後就不再自動開啟
+    if (Preference.get('editing', true)) {
+      this.openToolDialog();
+    }
   }
 
   ngOnDestroy() {
@@ -73,17 +67,9 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
     this.translateGO.stop();
   }
 
-  public openOrClose(e) {
-    const button = e.target;
-    const toolbar = this.elementRef.nativeElement;
-    if (this.showToolbar) {
-      this.showToolbar = false;
-      const w = toolbar.offsetWidth - button.offsetWidth - 15;
-      toolbar.style.transform = `translateX(-${w}px)`;
-    } else {
-      this.showToolbar = true;
-      toolbar.style.transform = `translateX(0px)`;
-    }
+  public openOrClose() {
+    this.showToolbar = !this.showToolbar;
+    Preference.set('expanded', this.showToolbar);
   }
 
   public onLanguageSelected = () => {
@@ -92,5 +78,11 @@ export class AppComponent implements AfterViewInit, OnDestroy, TranslateToolbar 
 
   public openToolDialog() {
     this.viewDialog.open();
+  }
+
+  private syncLanguage() {
+    this.cdf.markForCheck();
+    this.languages = [...this.translateGO.getLanguages()];
+    this.currentLanguage = this.translateGO.getLanguage();
   }
 }

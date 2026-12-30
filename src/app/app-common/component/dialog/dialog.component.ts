@@ -10,8 +10,10 @@ import {
   ViewChild,
   ViewContainerRef
 } from '@angular/core';
-import { Overlay, Delay } from '@cui/core';
+import { Overlay } from '@cui/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { DomPortalOutlet, TemplatePortal } from '@angular/cdk/portal';
+import { toolbarText } from 'ts/translate/toolbar.text';
 
 
 @Component({
@@ -19,40 +21,30 @@ import { DomPortalOutlet, TemplatePortal } from '@angular/cdk/portal';
     templateUrl: './dialog.component.html',
     styleUrls: ['./dialog.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: true
+    standalone: true,
+    imports: [CdkTrapFocus]
 })
 export class DialogComponent implements OnDestroy {
+  /** 開啟中的視窗，Esc 只關閉最上層 */
+  private static readonly opened: DialogComponent[] = [];
+
+  public readonly text = toolbarText;
+
   private dialogWindow: HTMLElement;
   private outlet: DomPortalOutlet;
+  /** 開啟前的焦點，關閉後還原 */
+  private previousFocus: HTMLElement;
 
   public show = false;
-
-  private readonly resizeObserver = new MutationObserver(entries => {
-    if (this.show) {
-      this.delayAddImageOnload();
-      this.resize();
-    }
-  });
 
   @ViewChild(TemplateRef)
   protected templateRef: TemplateRef<any>;
 
   @Input()
-  public windowSize: '' | 'large' | 'small' | 'full' = '';
-
-  @Input()
-  public windowClassName = '';
+  public windowSize: '' | 'full' = '';
 
   @Input()
   public title = '';
-
-  @Input()
-  public height: string;
-
-  @Input()
-  public width: string;
-
-  public over: string = '';
 
   private overlay = new Overlay({
     zIndex: 10000
@@ -60,16 +52,12 @@ export class DialogComponent implements OnDestroy {
     , onClose: this.doClose.bind(this)
   });
 
-  private onImgLoad = () => {
-    this.resize();
+  private onKeydown = (event: KeyboardEvent) => {
+    if (event.key != 'Escape' || event.isComposing || event.defaultPrevented) { return; }
+    if (DialogComponent.opened[DialogComponent.opened.length - 1] != this) { return; }
+    event.preventDefault();
+    this.close();
   }
-
-  private onResize = () => {
-    this.resize();
-  }
-
-  @Input()
-  public canClose = (): boolean | Promise<boolean> => true
 
   @Input()
   public onClose = () => { }
@@ -94,16 +82,25 @@ export class DialogComponent implements OnDestroy {
       return;
     }
     this.show = true;
+    this.previousFocus = document.activeElement as HTMLElement;
+    DialogComponent.opened.push(this);
+    document.addEventListener('keydown', this.onKeydown);
     this.overlay.open();
-    this.delayAddImageOnload();
-    this.resize();
   }
 
-  public async close() {
-    if (!await this.canClose()) { return; }
-    this.resizeObserver.disconnect();
+  public close() {
+    if (!this.leave()) { return; }
     this.onClose();
     this.overlay.close();
+    this.previousFocus?.focus?.();
+  }
+
+  private leave(): boolean {
+    const index = DialogComponent.opened.indexOf(this);
+    if (index == -1) { return false; }
+    DialogComponent.opened.splice(index, 1);
+    document.removeEventListener('keydown', this.onKeydown);
+    return true;
   }
 
   /**
@@ -125,38 +122,7 @@ export class DialogComponent implements OnDestroy {
       this.dialogWindow = wrapper.querySelector('.ttb-dialog-window');
     }
 
-    this.resizeObserver.observe(this.dialogWindow, {
-      attributes: true
-      , childList: true
-      , characterData: true
-      , subtree: true
-    });
-
-    this.addImageOnload();
-    window.addEventListener('resize', this.onResize);
-
-    this.delayShow();
-  }
-
-  @Delay(50)
-  private delayAddImageOnload() {
-    this.cdf.markForCheck();
-    this.addImageOnload();
-  }
-
-  private addImageOnload() {
-    if (!this.dialogWindow) { return; }
-    const imgs = this.dialogWindow.querySelectorAll('img');
-    imgs.forEach(img => {
-      img.removeEventListener('load', this.onImgLoad);
-      img.addEventListener('load', this.onImgLoad);
-    });
-  }
-
-  @Delay(100)
-  private delayShow() {
-    this.cdf.markForCheck();
-    this.show = true;
+    this.dialogWindow.focus({ preventScroll: true });
   }
 
   /**
@@ -164,21 +130,15 @@ export class DialogComponent implements OnDestroy {
    * 等待動畫結束後才移除物件
   */
   private doClose() {
+    this.cdf.markForCheck();
     this.show = false;
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
-    window.removeEventListener('resize', this.onResize);
   }
 
   /**
    * 移除物件
    */
   private destroy() {
-    if (this.resizeObserver) {
-      this.resizeObserver.disconnect();
-    }
-    window.removeEventListener('resize', this.onResize);
+    this.leave();
     if (this.outlet) {
       this.outlet.dispose();
       this.outlet = null;
@@ -189,28 +149,7 @@ export class DialogComponent implements OnDestroy {
     }
   }
 
-  @Delay(100)
-  private resize() {
-    this.cdf.markForCheck();
-    if (this.dialogWindow) {
-      this.over = this.dialogWindow.clientHeight > window.innerHeight ? 'over' : '';
-    }
-  }
-
   public getClassName(): string {
-    return `ttb-dialog-window ${this.getSizeClass()} ${this.windowClassName} ${this.show ? 'show' : ''}`;
-  }
-
-  public getSizeClass(): string {
-    switch (this.windowSize) {
-      case 'small':
-        return 'ttb-col-xs32-8 ttb-col-xs48-6 ttb-col-sm-4';
-      case 'large':
-        return 'ttb-col-xs32-12 ttb-col-xs48-10';
-      case 'full':
-        return 'full';
-      default:
-        return 'ttb-col-xs32-10 ttb-col-xs48-8 ttb-col-sm-6';
-    }
+    return `ttb-dialog-window ${this.windowSize} ${this.show ? 'show' : ''}`;
   }
 }

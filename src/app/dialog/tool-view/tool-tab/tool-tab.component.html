@@ -1,153 +1,163 @@
-<div class="view">
-  <div class="ttb-flex-row">
-    <div class="ttb-field">
-      <button
-        class="ttb-button small cui-icon-ok"
-        [disabled]="!isGroupChange()"
-        (click)="rename()"
-      ></button>
-      <input type="text" [(ngModel)]="value" />
-      <label [innerText]="ToolbarKey.Group"></label>
-    </div>
-    <div class="ttb-field">
-      <input
-        type="text"
-        [(ngModel)]="keyword"
-        (ngModelChange)="filter()"
-        [disabled]="isChange()"
-        />
-        <label [innerText]="ToolbarKey.Keyword"></label>
-      </div>
-    </div>
-    <div class="ttb-button-row center">
-      <button
-        class="ttb-button"
-        (click)="save()"
-        [disabled]="!isChange()"
-        [innerText]="'Save'"
-      ></button>
-      <button
-        class="ttb-button bg-dark"
-        (click)="openDownload()"
-        [innerText]="ToolbarKey.Download"
-      ></button>
-      <button
-        class="ttb-button bg-dark"
-        (click)="reset()"
-        [disabled]="!isChange()"
-        [innerText]="'reset'"
-      ></button>
-    </div>
-    <span>count: {{ filterCount }}</span>
-    <div class="view-content" [attr.nottranslate]="true">
-      <div class="ttb-grid">
-        <div class="ttb-grid-container">
-          <table #table>
-            <thead>
-              <tr>
-                <th>
-                  <button
-                    class="button ttb-button cui-icon-add"
-                    (click)="addSource()"
-                  ></button>
-                </th>
-                <th>
-                  <div class="nowrap">
-                    <span [class]="sortClass(key)" (click)="sortChange(key)"
-                      >Key</span
-                      >
-                      <button
-                        class="ttb-button none small cui-icon-copy"
-                        (click)="copy(key)"
-                      ></button>
-                    </div>
-                    <textarea
-                      [(ngModel)]="propertyText[key]"
-                      (ngModelChange)="onTextChange(key)"
-                    ></textarea>
-                  </th>
-                  @for (language of _languages; track language) {
-                    <th>
-                      <div>
-                        <span
-                          [class]="sortClass(language)"
-                          (click)="sortChange(language)"
-                          >
-                          {{ language }}</span
-                          >
-                          <button
-                            class="ttb-button small none cui-icon-copy"
-                            (click)="copy(language)"
-                          ></button>
-                        </div>
-                        <textarea
-                          [(ngModel)]="propertyText[language]"
-                          (ngModelChange)="onTextChange(language)"
-                        ></textarea>
-                      </th>
-                    }
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody notTranslate>
-                  @for (record of records; track record; let i = $index) {
-                    <tr [hidden]="!isFilter(i)">
-                      <td class="ttb-grid-column" align="left" nowrap="" width="1%">
-                        <button
-                          class="button ttb-button none small cui-icon-remove"
-                          (click)="removeSource(record)"
-                        ></button>
-                      </td>
-                      <td
-                        class=" ttb-grid-column {{ getKeyClass(record[key]) }}"
-                        align="left"
-                        nowrap=""
-                        width="1%"
-                        #td
-                        (click)="onFocus(td)"
-                        >
-                        <div class="text" [innerText]="record[key]"></div>
-                        @if (isFocus(td)) {
-                          <input
-                            class="editor"
-                            [(ngModel)]="record[key]"
-                            (ngModelChange)="onRecordChange(key)"
-                            [placeholder]="'Please enter key'"
-                            (blur)="onBlur()"
-                            required
-                            />
-                        }
-                      </td>
-                      @for (language of _languages; track language; let i = $index) {
-                        <td
-                          nowrap=""
-                          width="1%"
-                          class="ttb-grid-column"
-                          align="left"
-                          #td
-                          (click)="onFocus(td)"
-                          >
-                          <div class="text" [innerText]="record[language]"></div>
-                          @if (isFocus(td)) {
-                            <textarea
-                              class="editor"
-                              [value]="record[language]"
-                              [(ngModel)]="record[language]"
-                              (ngModelChange)="onRecordChange(language)"
-                              (blur)="onBlur()"
-                              required
-                              autofocus
-                            ></textarea>
-                          }
-                        </td>
-                      }
-                      <td width="100%"></td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+<div class="tools">
+  <span class="search cui-icon-search">
+    <input
+      type="search"
+      class="ttb-input"
+      [(ngModel)]="keyword"
+      (ngModelChange)="filter()"
+      [placeholder]="text().Search"
+      [attr.aria-label]="text().Search"
+    />
+  </span>
+  <button
+    type="button"
+    class="ttb-button ttb-toggle"
+    [attr.aria-pressed]="onlyMissing"
+    [disabled]="missingCount === 0 && !onlyMissing"
+    (click)="toggleMissing()"
+  >{{ text().OnlyMissing }} <span class="count">{{ missingCount }}</span></button>
+  <button
+    type="button"
+    class="ttb-button ttb-toggle cui-icon-batch"
+    [attr.aria-pressed]="showBatch"
+    (click)="toggleBatch()"
+  >{{ text().Batch }}</button>
+  <span class="commands">
+    <button type="button" class="ttb-button cui-icon-download" [disabled]="records.length === 0" (click)="openDownload()">{{ text().Download }}</button>
+    <button type="button" class="ttb-button cui-icon-refresh" [disabled]="!changed" (click)="reset()">{{ text().Reset }}</button>
+    <button
+      type="button"
+      class="ttb-button ttb-primary cui-icon-ok"
+      [disabled]="!canSave()"
+      [title]="invalid ? text().InvalidKey : ''"
+      (click)="save()"
+    >{{ text().Save }}</button>
+  </span>
+</div>
+@if (showBatch) {
+  <p class="hint">{{ text().BatchHint }}</p>
+}
+<div class="view-content" #content>
+  <table #table [style.min-width.em]="21 + _languages.length * 14">
+    <thead>
+      <tr>
+        <th class="action">
+          <button
+            type="button"
+            class="ttb-button ttb-primary ttb-icon cui-icon-add"
+            [title]="text().AddRow"
+            [attr.aria-label]="text().AddRow"
+            (click)="addSource()"
+          ></button>
+        </th>
+        @for (name of names; track name) {
+          <th [class.key]="name === key" [attr.aria-sort]="ariaSort(name)">
+            <div class="column">
+              <button
+                type="button"
+                class="ttb-button ttb-ghost sort {{ sortClass(name) }}"
+                [title]="text().Sort(name)"
+                (click)="sortChange(name)"
+              >{{ name === key ? 'Key' : name }}</button>
+              @if (missingCounts[name]) {
+                <span class="ttb-badge">{{ text().MissingCount(missingCounts[name]) }}</span>
+              }
+              <button
+                type="button"
+                class="ttb-button ttb-ghost ttb-icon cui-icon-copy copy"
+                [title]="text().CopyColumn(name)"
+                [attr.aria-label]="text().CopyColumn(name)"
+                [disabled]="visibleRecords.length === 0"
+                (click)="copy(name)"
+              ></button>
             </div>
-          </div>
-        </div>
-      </div>
-      <download-dialog></download-dialog>
+            @if (showBatch) {
+              <textarea
+                class="ttb-input"
+                rows="5"
+                spellcheck="false"
+                [class.invalid]="batchErrors[name]"
+                [attr.aria-label]="text().Batch + ' ' + name"
+                [(ngModel)]="propertyText[name]"
+                (ngModelChange)="onTextChange(name)"
+              ></textarea>
+              @if (batchErrors[name]) {
+                <div class="ttb-error" role="alert">{{ batchErrors[name] }}</div>
+              }
+            }
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (record of visibleRecords; track record) {
+        <tr>
+          <td class="action">
+            <button
+              type="button"
+              class="ttb-button ttb-ghost ttb-icon ttb-danger cui-icon-remove"
+              [title]="text().RemoveRow(record.key)"
+              [attr.aria-label]="text().RemoveRow(record.key)"
+              (click)="removeSource(record)"
+            ></button>
+          </td>
+          @for (name of names; track name) {
+            <td
+              #td
+              class="cell"
+              tabindex="0"
+              [class.key]="name === key"
+              [class.changed]="isCellChanged(record, name)"
+              [class.missing]="!record[name]"
+              [class.invalid]="name === key && isInvalidKey(record)"
+              (click)="edit(td, record, name)"
+              (keydown)="onCellKeydown($event, td)"
+            >
+              <div class="text" [textContent]="record[name]" [attr.data-empty]="name === key ? 'Key' : text().Missing"></div>
+              @if (isFocus(td)) {
+                @if (name === key) {
+                  <input
+                    class="editor"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [attr.aria-label]="'Key'"
+                    [(ngModel)]="record[name]"
+                    (ngModelChange)="onRecordChange()"
+                    (blur)="onBlur(td)"
+                  />
+                } @else {
+                  <textarea
+                    class="editor"
+                    [attr.aria-label]="record.key + ' ' + name"
+                    [(ngModel)]="record[name]"
+                    (ngModelChange)="onRecordChange()"
+                    (blur)="onBlur(td)"
+                  ></textarea>
+                }
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (visibleRecords.length === 0) {
+    <div class="ttb-empty">{{ records.length === 0 ? text().NoRow : text().NoMatch }}</div>
+  }
+</div>
+<div class="status">
+  <span>{{ text().Count(visibleRecords.length, records.length) }}</span>
+  @if (invalid) {
+    <span class="ttb-error">{{ text().InvalidKey }}</span>
+  } @else if (changed) {
+    <span class="unsaved"><span class="ttb-dot"></span>{{ text().Unsaved }}</span>
+  }
+  <span role="status">
+    {{ message }}
+    @if (removed) {
+      <button type="button" class="ttb-button ttb-ghost undo" (click)="undoRemove()">{{ text().Undo }}</button>
+    }
+  </span>
+  <span class="keys">{{ text().EditHint }}</span>
+</div>
+<download-dialog></download-dialog>

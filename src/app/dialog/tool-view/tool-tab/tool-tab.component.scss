@@ -1,74 +1,242 @@
-th {
-  textarea {
-    width: 100%;
-  }
-}
-
-tbody {
-  tr {
-    border-bottom: 1px solid #eee;
-  }
-}
-
-td {
-  position: relative;
-  align-items: center;
-
-  .text {
-    display: flex;
-    width: 20em;
-    overflow: hidden;
-    word-break: break-word;
-    white-space: normal;
-
-    &:empty {
-      min-height: 2em;
-      border: 1px solid #ff4081;
-    }
-  }
-
-  .editor {
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    padding: inherit;
-    border: none;
-    resize: none;
-    &:focus {
-      border: 1px solid #2196f3;
-    }
-  }
-}
-
-.view {
+:host {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  height: 100%;
-  padding: 5px;
-  overflow: hidden;
+  min-height: 0;
+}
 
-  .view-content {
-    position: relative;
-    display: flex;
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    word-break: break-word;
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+
+  .commands {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .count {
+    color: var(--ttb-muted);
+    font-variant-numeric: tabular-nums;
   }
 }
 
-.ttb-button::before {
-  padding-right: 0px;
+.search {
+  position: relative;
+  flex: 0 1 18em;
+  min-width: 12em;
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    color: var(--ttb-muted);
+    transform: translateY(-50%);
+  }
+
+  .ttb-input {
+    width: 100%;
+    padding-left: 30px;
+  }
 }
 
-.duplicate {
-  color: #ff4081;
+.hint {
+  padding: 0 16px 10px;
+  color: var(--ttb-muted);
 }
 
-.pointer {
-  cursor: pointer;
+.view-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--ttb-line);
+  border-bottom: 1px solid var(--ttb-line);
+}
+
+table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ttb-line);
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 6px;
+  background-color: var(--ttb-head);
+  font-weight: 600;
+
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    font-weight: 400;
+    resize: vertical;
+  }
+}
+
+.action {
+  left: 0;
+  width: 3em;
+  text-align: center;
+}
+
+.key {
+  left: 3em;
+  width: 18em;
+  border-right: 1px solid var(--ttb-line);
+}
+
+td.action,
+td.key {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--ttb-surface);
+}
+
+th.action,
+th.key {
+  z-index: 4;
+}
+
+.column {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .sort {
+    overflow: hidden;
+    padding-left: 6px;
+    padding-right: 6px;
+    color: inherit;
+    font-weight: inherit;
+    text-overflow: ellipsis;
+  }
+
+  .copy {
+    margin-left: auto;
+  }
+}
+
+.cell {
+  position: relative;
+  padding: 9px 12px;
+  cursor: text;
+
+  &:hover {
+    background-color: var(--ttb-hover);
+  }
+
+  &.missing {
+    background-color: var(--ttb-warn-surface);
+
+    .text::before {
+      content: attr(data-empty);
+      color: var(--ttb-warn);
+    }
+  }
+
+  // 左側色條標示未儲存的儲存格
+  &.changed {
+    box-shadow: inset 3px 0 0 var(--ttb-warn-mark);
+  }
+
+  &.invalid .text {
+    color: var(--ttb-danger);
+  }
+}
+
+.text {
+  min-height: 1.5em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.key .text {
+  font-family: var(--ttb-mono);
+}
+
+.editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 0;
+  outline: 2px solid var(--ttb-primary);
+  outline-offset: -2px;
+  background-color: var(--ttb-surface);
+  color: inherit;
+  line-height: 1.5;
+  resize: none;
+}
+
+.key .editor {
+  font-family: var(--ttb-mono);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 38px;
+  padding: 4px 16px;
+  color: var(--ttb-muted);
+
+  .unsaved {
+    color: var(--ttb-text);
+  }
+
+  .keys {
+    margin-left: auto;
+  }
+
+  .undo {
+    min-height: 28px;
+    color: var(--ttb-primary);
+  }
+}
+
+// 窄畫面留空間給翻譯內容，key 欄不固定
+@media (max-width: 640px) {
+  .key {
+    width: 12em;
+  }
+
+  td.key,
+  th.key {
+    left: auto;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .tools .commands {
+    margin-left: 0;
+  }
+
+  .status .keys {
+    display: none;
+  }
 }

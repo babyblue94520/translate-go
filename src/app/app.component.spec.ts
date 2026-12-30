@@ -23,4 +23,8 @@ describe('AppComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps its own texts out of the translations of the page', () => {
+    expect(component.translateGO.getGroups()).not.toContain('toolbar');
+  });
 });

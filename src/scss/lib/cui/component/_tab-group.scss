@@ -1,142 +1,79 @@
-@import "base/function";
-
-.ttb-tab-group {
-  position: relative;
+app-tab-group {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
 }
 
 .ttb-tab-header {
-  flex: auto 0 0;
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  border-bottom: 1px solid #eee;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ttb-line);
+}
 
-  .ttb-tab-prev,
-  .ttb-tab-next {
-    position: absolute;
-    top: 0;
-    z-index: 1;
-    display: inline-flex;
-    height: 100%;
-    padding: 0.8em;
-    background-color: #fff;
-    align-items: center;
-    cursor: pointer;
+.ttb-dialog-window:not(.full) .ttb-tab-header {
+  padding: 0;
+}
 
-    &.hide {
-      display: none;
+.ttb-tab-labels {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  // 啟用的分頁會自動捲入畫面，不顯示捲軸以免蓋住標籤
+  scrollbar-width: none;
+}
+
+.ttb-tab-label {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+
+  &.active {
+    border-bottom-color: var(--ttb-primary);
+
+    .ttb-tab-label-text {
+      color: var(--ttb-primary-dark);
+      font-weight: 600;
     }
   }
+}
 
-  .ttb-tab-prev {
-    left: 0;
-    @include box-shadow(2px 0px 3px #aaa);
+.ttb-tab-label-text {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ttb-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ttb-text);
   }
 
-  .ttb-tab-next {
-    right: 0;
-    @include box-shadow(-2px 0px 3px #aaa);
-  }
-
-  .ttb-tab-labels {
-    position: relative;
-    display: inline-flex;
-    color: #ddd;
-    white-space: nowrap;
-    @include transition(transform 0.3s ease-in-out);
-
-    .ttb-tab-label {
-      position: relative;
-      display: inline-block;
-      font-size: 100%;
-      letter-spacing: 3px;
-      white-space: nowrap;
-      @include transition;
-
-      &.active {
-        color: #00bcd4;
-        font-weight: bold;
-
-        &:after {
-          @include transform(scale(1, 1));
-        }
-      }
-
-      &:after {
-        content: "";
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        z-index: 1;
-        width: 100%;
-        height: 2px;
-        background-color: #00bcd4;
-        @include transform(scale(0, 1));
-        @include transition(transform 0.3s ease-in-out);
-      }
-
-      &.disabled {
-        color: #ccc;
-      }
-
-      .ttb-tab-label-text {
-        display: inline-flex;
-        padding: 10px 15px 10px 15px;
-        cursor: pointer;
-      }
-
-      .ttb-tab-label-close {
-        display: inline-flex;
-        vertical-align: top;
-        font-size: 80%;
-        cursor: pointer;
-
-        &:before {
-          content: "✖";
-        }
-      }
-    }
+  // 標籤區會裁切外框
+  &:focus-visible {
+    outline-offset: -3px;
   }
 }
 
 .ttb-tab-body {
   flex: 1;
-  position: relative;
-  display: inline-block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .ttb-tab-contents {
-    position: relative;
-    display: flex;
-    // overflow-y: auto; // 會影響到其他頁tab，下拉待修
-    width: 100%;
-    height: 100%;
-    white-space: nowrap;
-    @include transform(translateX(0%));
-    @include transition(transform 0.3s ease-in-out);
+.ttb-tab-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 
-    .ttb-tab-content {
-      display: inline-block;
-      width: 100%;
-      height: 0;
-      opacity: 0;
-      flex-shrink: 0;
-      pointer-events: none;
-      white-space: normal;
-      @include transition(opacity 0.3s ease-in-out);
-
-      &.active {
-        height: auto;
-        opacity: 1;
-        pointer-events: auto;
-      }
-    }
-  }
+.ttb-dialog-window:not(.full) .ttb-tab-content {
+  display: block;
+  padding-top: 12px;
 }

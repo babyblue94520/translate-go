@@ -3,53 +3,33 @@
 
 translate-toolbar,
 .ttb-overlay {
+  --ttb-surface: #fff;
+  --ttb-head: #f2f5f8;
+  --ttb-hover: #e8f1fb;
+  --ttb-line: #dfe4ea;
+  --ttb-border: #b9c2cd;
+  --ttb-text: #1f2933;
+  --ttb-muted: #586575;
+  --ttb-primary: #1769c2;
+  --ttb-primary-dark: #0f529b;
+  --ttb-danger: #c02626;
+  --ttb-danger-surface: #fdecec;
+  --ttb-warn: #8a5300;
+  --ttb-warn-surface: #fff6e0;
+  --ttb-warn-mark: #e08a00;
+  --ttb-mono: ui-monospace, Consolas, Menlo, "Microsoft JhengHei", monospace;
+
+  font-size: 14px;
+  font-family: system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  line-height: 1.5;
+  color: var(--ttb-text);
+  text-align: left;
+
   @import "lib/cui/form";
+  @import "lib/cui/icon";
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-    border-radius: 1px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #fff;
-  }
-
-  ::-webkit-scrollbar-track-piece {
-    background: #fff;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 5px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #aaa;
-  }
-
-  font-size: 1em;
-  font-family: "Microsoft JhengHei",
-  "黑体",
-  "宋体",
-  sans-serif;
-  color: #262d38;
-
-  div,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  form,
-  input,
-  button,
-  textarea,
-  p,
-  blockquote,
-  th,
-  td {
+  // 不增加權重，元件樣式才能覆寫
+  :where(div, h2, form, input, button, textarea, p, th, td) {
     margin: 0;
     padding: 0;
   }
@@ -57,7 +37,7 @@ translate-toolbar,
   *,
   *:after,
   *:before {
-    @include box-sizing;
+    box-sizing: border-box;
   }
 
   input,
@@ -65,104 +45,30 @@ translate-toolbar,
   select,
   button {
     font-size: 100%;
-    font-family: "Microsoft JhengHei", "黑体", "宋体", sans-serif;
-  }
-
-  .space-1 {
-    float: left;
-    width: 100%;
-    height: 10px;
-  }
-
-  .space-2 {
-    float: left;
-    width: 100%;
-    height: 20px;
-  }
-
-  .space-3 {
-    float: left;
-    width: 100%;
-    height: 30px;
-  }
-
-  .primary {
-    color: $primary-color1;
-  }
-
-  .accent {
-    color: $primary-color2;
-  }
-
-  .dark {
-    color: $primary-color3;
-  }
-
-  .bg-primary {
-    background-color: $primary-color1;
-  }
-
-  .bg-accent {
-    background-color: $primary-color2;
-  }
-
-  .bg-dark {
-    background-color: $primary-color3;
-  }
-
-  .ttb-button {
-    text-transform: initial;
+    font-family: inherit;
   }
 
   .ttb-bar {
     position: fixed;
-    left: 0;
-    bottom: 0;
-    padding: 3px;
+    left: 8px;
+    bottom: 8px;
     z-index: 9999;
     display: inline-flex;
-    background-color: #fff;
-    @include box-shadow(0 1px 6px rgba(0, 0, 0, 0.12),
-      0 1px 4px rgba(0, 0, 0, 0.24));
-    @include transform(translateX(0px));
-    @include transition(transform 0.3s ease-in-out);
-  }
-
-  .ttb-bar-select {
+    align-items: center;
+    gap: 4px;
     padding: 4px;
-    min-width: 5em;
-    border: none;
-    border-radius: 2px;
-    letter-spacing: 1px;
-    cursor: pointer;
-  }
+    border: 1px solid var(--ttb-line);
+    border-radius: 8px;
+    background-color: var(--ttb-surface);
+    box-shadow: 0 4px 16px rgba(16, 24, 40, 0.18);
 
-  .ttb-space {
-    float: left;
-    width: 100%;
-    height: 50px;
-  }
-
-  .ttb-grid {
-    @include box-shadow(0 1px 2px #aaa);
-
-    .repeat {
-      background-color: #fce7ef;
-    }
-  }
-
-  .ttb-grid-content {
-    table {
-      width: 100% !important;
+    .ttb-dot {
+      margin: 0;
     }
   }
 }
 
-@import "lib/cui/flex";
-@import "lib/cui/grid-system";
 @import "lib/cui/component/overlay";
 @import "lib/cui/component/dialog";
 @import "lib/cui/component/tab-group";
-@import "lib/cui/component/grid";
 @import "lib/cui/component/loader";
-@import "lib/cui/icon";

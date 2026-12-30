@@ -1,14 +1,18 @@
-import ToolbarKey from 'ts/translate/toolbar.key';
-import { ChangeDetectionStrategy, Component, ViewChild } from '@angular/core';
-import { CUI } from '@cui/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ViewChild } from '@angular/core';
+import { Delay } from '@cui/core';
 import { DialogComponent } from 'app/app-common/component/dialog/dialog.component';
 import { getTranslateGO } from 'translate-go/translate-go';
 import { TranslateFile, TranslateRecord } from 'translate-go/interface';
+import { toolbarText } from 'ts/translate/toolbar.text';
+import { DomUtil } from 'ts/util/dom-util';
 import { TabComponent } from '../../app-common/component/tabs/tab/tab.component';
 import { TabGroupComponent } from '../../app-common/component/tabs/tab-group/tab-group.component';
 import { FormsModule } from '@angular/forms';
 
-import { DialogComponent as DialogComponent_1 } from '../../app-common/component/dialog/dialog.component';
+interface DownloadFile extends TranslateFile {
+  /** 方便閱讀的內容，不影響下載的檔案 */
+  preview: string;
+}
 
 @Component({
     selector: 'download-dialog',
@@ -16,10 +20,10 @@ import { DialogComponent as DialogComponent_1 } from '../../app-common/component
     styleUrls: ['./download-dialog.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
-    imports: [DialogComponent_1, FormsModule, TabGroupComponent, TabComponent]
+    imports: [DialogComponent, FormsModule, TabGroupComponent, TabComponent]
 })
 export class DownloadDialogComponent {
-  public readonly ToolbarKey = ToolbarKey;
+  public readonly text = toolbarText;
 
   private readonly key = 'key';
 
@@ -32,61 +36,79 @@ export class DownloadDialogComponent {
 
   public languages: string[] = [];
 
-  public group: string;
+  public group = '';
 
   public keyVarable = '';
 
-  public keyFile: TranslateFile;
+  public keyFile: DownloadFile;
 
-  public languageFiles: TranslateFile[] = [];
+  public languageFiles: DownloadFile[] = [];
+
+  /** 剛複製的檔名 */
+  public copied = '';
 
   private records: TranslateRecord[];
+
+  constructor(private cdf: ChangeDetectorRef) {
+  }
 
   public open(
     group: string
     , records: TranslateRecord[]
   ) {
+    this.cdf.markForCheck();
     this.languages = this.translateGO.getLanguages();
     const language = this.translateGO.getLanguage();
     // 目前語系沒有翻譯資料時，改用已載入的語系產生註解
     this.language = this.languages.indexOf(language) == -1 ? this.languages[0] : language;
     this.group = group;
     this.records = records;
+    this.keyVarable = this.defaultKeyVarable();
     this.keyFile = this.buildKeyFile(group);
     this.languageFiles = this.buildLanguageFiles(group);
     this.dialog.open();
   }
 
-  public onLanguageChange() {
+  public files(): DownloadFile[] {
+    return this.keyFile ? [this.keyFile, ...this.languageFiles] : [];
+  }
+
+  public onKeyFileChange() {
     this.keyFile = this.buildKeyFile(this.group);
   }
 
-  public onKeyVarableChange() {
-    this.keyFile = this.buildKeyFile(this.group, this.keyVarable);
+  public defaultKeyVarable(): string {
+    return this.group ? this.group[0].toUpperCase() + this.group.substring(1) + 'Key' : '';
   }
 
-  public jsonToHtml(json: string): string {
-    return CUI.printJson(json);
+  public copy(file: DownloadFile) {
+    DomUtil.copyText(file.content);
+    this.copied = file.name;
+    this.clearCopied();
+  }
+
+  @Delay(2000)
+  private clearCopied() {
+    this.cdf.markForCheck();
+    this.copied = '';
   }
 
   public download() {
-    this.doDownload(this.keyFile.name, new Blob([this.keyFile.content], { type: 'application/javascript' }));
-    for (const file of this.languageFiles) {
-      this.doDownload(file.name, new Blob([file.content], { type: 'application/javascript' }));
-    }
+    this.files().forEach(file => this.downloadFile(file));
   }
 
-  private doDownload(fileName, blob) {
-    let a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = fileName;
+  public downloadFile(file: DownloadFile) {
+    const url = URL.createObjectURL(new Blob([file.content], { type: 'application/javascript' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
     a.click();
-    a = null;
+    // 等瀏覽器開始下載後才能釋放
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  private buildKeyFile(group: string, keyVarable?: string): TranslateFile {
-    this.keyVarable = keyVarable || group[0].toUpperCase() + group.substring(1) + 'Key';
-    const keys = [`export default class ${this.keyVarable} {`];
+  private buildKeyFile(group: string): DownloadFile {
+    const keys = [`export default class ${this.keyVarable.trim() || this.defaultKeyVarable()} {`];
     const records = this.records;
     for (const record of records) {
       const value = record[this.key];
@@ -94,33 +116,28 @@ export class DownloadDialogComponent {
       keys.push(`  static readonly ${value} = '{${value}}';`);
     }
     keys.push('};')
+    const content = keys.join('\n');
     return {
       name: `${group}.key.ts`
       , language: this.key
-      , content: keys.join('\n')
+      , content: content
+      , preview: content
     };
   }
 
-  private buildLanguageFiles(group: string): TranslateFile[] {
-    const files: TranslateFile[] = [];
-    const jsons = {};
-    const records = this.records;
-    const languages = this.languages;
-    for (const record of records) {
-      let value = record[this.key];
-      for (const language of languages) {
-        value = record[language];
-        (jsons[language] || (jsons[language] = {}))[record.key] = value;
+  private buildLanguageFiles(group: string): DownloadFile[] {
+    return this.languages.map(language => {
+      const source = {};
+      for (const record of this.records) {
+        source[record.key] = record[language];
       }
-    }
-    for (const language of languages) {
-      files.push({
+      return {
         name: `${group}.${language}.json`
         , language: language
-        , content: JSON.stringify(jsons[language])
-      });
-    }
-    return files;
+        , content: JSON.stringify(source)
+        , preview: JSON.stringify(source, null, 2)
+      };
+    });
   }
 
 

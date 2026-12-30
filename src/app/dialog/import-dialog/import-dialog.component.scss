@@ -1,0 +1,23 @@
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 20px;
+  border: 1px dashed var(--ttb-border);
+  border-radius: 8px;
+  color: var(--ttb-muted);
+
+  > span {
+    flex: 1 1 16em;
+  }
+
+  &.over {
+    border-color: var(--ttb-primary);
+    background-color: var(--ttb-hover);
+  }
+}
+
+.count {
+  color: var(--ttb-muted);
+}

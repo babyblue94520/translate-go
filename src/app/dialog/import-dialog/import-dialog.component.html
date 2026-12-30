@@ -1,45 +1,44 @@
-<app-dialog #sourceDialog [windowSize]="'large'" [onClose]="onClose">
+<app-dialog #sourceDialog [title]="text().ImportTitle" [onClose]="onClose">
   @if (sourceDialog.isOpen()) {
-    <div class="ttb-field">
-      <input type="text" [(ngModel)]="group" />
-      <label [innerText]="ToolbarKey.Group"></label>
+    <div
+      class="drop"
+      [class.over]="dragging"
+      (dragover)="onDrag($event, true)"
+      (dragleave)="onDrag($event, false)"
+      (drop)="onDrop($event)"
+    >
+      <button type="button" class="ttb-button cui-icon-upload" (click)="selectFiles()">{{ text().SelectFiles }}</button>
+      <span>{{ text().DropHint }}</span>
     </div>
-    <div class="ttb-button-row center">
-      <button
-        class="ttb-button"
-        (click)="selectFiles()"
-        [innerText]="ToolbarKey.SelectFiles"
-      ></button>
-    </div>
-    <div class="ttb-button-row">
-      <button
-        class="ttb-button"
-        (click)="import()"
-        [disabled]="sourceFiles.length == 0"
-        [innerText]="ToolbarKey.Import"
-      ></button>
-    </div>
-    <app-tab-group>
-      @for (file of sourceFiles; track file) {
-        <app-tab>
-          <div tab-label>
-            {{ file.name }}
-          </div>
-          <div class="ttb-field" style="width: 10em">
-            <select [(ngModel)]="file.language">
-              @for (value of languages; track value) {
-                <option
-                  [value]="value"
-                  [innerText]="value"
-                ></option>
-              }
-            </select>
-          </div>
-          <div class="ttb-field" style="height: 30em; overflow-y: auto">
-            <div [innerHTML]="jsonToHtml(file.content)"></div>
-          </div>
-        </app-tab>
-      }
-    </app-tab-group>
+    @if (sourceFiles.length > 0) {
+      <label class="ttb-field">
+        <span>{{ text().Group }}</span>
+        <input type="text" class="ttb-input" autocomplete="off" [(ngModel)]="group" />
+      </label>
+      <app-tab-group>
+        @for (file of sourceFiles; track file) {
+          <app-tab>
+            <span tab-label>{{ file.name }}@if (file.error) {<span class="ttb-dot danger"></span>}</span>
+            @if (file.error) {
+              <p class="ttb-error" role="alert">{{ file.error }}</p>
+            } @else {
+              <label class="ttb-field">
+                <span>{{ text().Language }}</span>
+                <input type="text" class="ttb-input" list="ttb-import-languages" autocomplete="off" [(ngModel)]="file.language" />
+              </label>
+              <span class="count">{{ text().KeyCount(file.count) }}</span>
+            }
+            <pre class="ttb-code">{{ file.preview }}</pre>
+          </app-tab>
+        }
+      </app-tab-group>
+      <datalist id="ttb-import-languages">
+        @for (value of languages; track value) {
+          <option [value]="value"></option>
+        }
+      </datalist>
+    }
   }
+  <button dialog-footer type="button" class="ttb-button" (click)="sourceDialog.close()">{{ text().Cancel }}</button>
+  <button dialog-footer type="button" class="ttb-button ttb-primary" [disabled]="!canImport()" (click)="import()">{{ text().Import }}</button>
 </app-dialog>

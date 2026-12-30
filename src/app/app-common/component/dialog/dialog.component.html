@@ -1,21 +1,27 @@
 <ng-template>
-  <div class="ttb-dialog {{ over }}">
+  <div class="ttb-dialog" notTranslate>
     <div
       [class]="getClassName()"
-      [style.width]="width ? width : ''"
-      [style.height]="height ? height : ''"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      cdkTrapFocus
+      [attr.aria-label]="title"
     >
       <div class="ttb-dialog-header">
-        <span [innerHTML]="title"></span>
-        <ng-content select="[dialogHeader]"></ng-content>
-        <div class="close cui-icon-close" (click)="close()"></div>
+        <h2>{{ title }}</h2>
+        <button
+          type="button"
+          class="ttb-button ttb-ghost ttb-icon cui-icon-close"
+          [title]="text().Close"
+          [attr.aria-label]="text().Close"
+          (click)="close()"
+        ></button>
       </div>
       <div class="ttb-dialog-content">
         <ng-content></ng-content>
       </div>
+      <div class="ttb-dialog-footer"><ng-content select="[dialog-footer]"></ng-content></div>
     </div>
-  </div>
-  <div class="ttb-dialog-toolbar">
-    <ng-content select="[dialog-toolbar]"></ng-content>
   </div>
 </ng-template>

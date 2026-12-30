@@ -1,0 +1,43 @@
+@if (editing) {
+  <form class="ttb-inline-input" (submit)="submit($event)">
+    <input
+      #input
+      type="text"
+      class="ttb-input"
+      autocomplete="off"
+      [class.invalid]="error"
+      [value]="value"
+      [placeholder]="placeholder"
+      [attr.aria-label]="label"
+      (input)="change(input.value)"
+      (keydown.escape)="cancel($event)"
+    />
+    <button
+      type="submit"
+      class="ttb-button ttb-primary ttb-icon cui-icon-ok"
+      [disabled]="!canSubmit()"
+      [title]="text().Confirm"
+      [attr.aria-label]="text().Confirm"
+    ></button>
+    <button
+      type="button"
+      class="ttb-button ttb-ghost ttb-icon cui-icon-close"
+      [title]="text().Cancel"
+      [attr.aria-label]="text().Cancel"
+      (click)="cancel()"
+    ></button>
+    @if (error) {
+      <span class="ttb-error" role="alert">{{ error }}</span>
+    }
+  </form>
+} @else {
+  <button
+    type="button"
+    class="ttb-button ttb-ghost {{ icon }}"
+    [class.ttb-icon]="iconOnly"
+    [disabled]="disabled"
+    [title]="hint || label"
+    [attr.aria-label]="label"
+    (click)="open()"
+  >{{ iconOnly ? '' : label }}</button>
+}

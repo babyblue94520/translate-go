@@ -1,21 +1,36 @@
 .view {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  height: 100%;
-  padding: 5px;
-  overflow: hidden;
+  min-height: 0;
+}
 
-  .view-content {
-    position: relative;
-    display: flex;
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    word-break: break-word;
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
 
-    &.column {
-      flex-direction: column;
-    }
+  .caption {
+    color: var(--ttb-muted);
   }
+
+  .import {
+    margin-left: auto;
+  }
+}
+
+.groups {
+  flex: 1;
+  min-height: 0;
+
+  &.empty {
+    flex: none;
+  }
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
 }

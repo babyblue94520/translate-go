@@ -1,60 +1,37 @@
-.cui-icon-down::before {
-  content: "▼";
+// 以遮罩繪製圖示，顏色跟著文字，不受系統的 emoji 字型影響
+@mixin icon($name, $paths) {
+  .cui-icon-#{$name}::before {
+    $svg: "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='#{$paths}'/%3E%3C/svg%3E";
+    mask-image: url("data:image/svg+xml,#{$svg}");
+  }
 }
 
-.cui-icon-up::before {
-  content: "▲";
+[class*="cui-icon-"]::before {
+  content: "";
+  flex: none;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
-.cui-icon-first::before {
-  content: "≦";
-}
-
-.cui-icon-last::before {
-  content: "≧";
-}
-
-.cui-icon-prev::before {
-  content: "＜";
-}
-
-.cui-icon-next::before {
-  content: "＞";
-}
-
-.cui-icon-add::before {
-  content: "✚";
-}
-.cui-icon-close::before {
-  content: "✖";
-}
-
-.cui-icon-copy::before {
-  content: "✂️";
-}
-
-.cui-icon-refresh::before {
-  content: "⟳";
-}
-
-.cui-icon-search::before {
-  content: "🔍";
-}
-
-.cui-icon-edit::before {
-  content: "✎";
-}
-
-.cui-icon-play::before {
-  content: "▶";
-}
-
-.cui-icon-stop::before {
-  content: "●";
-}
-.cui-icon-remove::before {
-  content: "🗑️";
-}
-.cui-icon-ok::before {
-  content: "✔";
-}
+@include icon("down", "M12 5v14M6 13l6 6 6-6");
+@include icon("up", "M12 19V5M6 11l6-6 6 6");
+@include icon("prev", "M15 5l-7 7 7 7");
+@include icon("add", "M12 5v14M5 12h14");
+@include icon("close", "M6 6l12 12M18 6L6 18");
+@include icon("ok", "M5 12.5l5 5L19 7");
+@include icon("copy", "M9 9h11v11H9zM5 15H4V4h11v1");
+@include icon("refresh", "M4 5v5h5M4.6 10A8 8 0 1 1 4 13");
+@include icon("search", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5");
+@include icon("edit", "M4 20l1-4L16.5 4.5l3 3L8 19z");
+@include icon("play", "M7 4.5v15l12-7.5z");
+@include icon("stop", "M8 5v14M16 5v14");
+@include icon("remove", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5");
+@include icon("download", "M12 4v11M7 10.5l5 5 5-5M5 20h14");
+@include icon("upload", "M12 16V4M7 8.5l5-5 5 5M5 20h14");
+@include icon("batch", "M4 6h16M4 12h16M4 18h10");
+@include icon("translate", "M4 6h9M8.5 4v2M11 6c-1 4-3.500 6.500-7 8M6 9c1 2.500 3 4 5 5M12.500 20l4-10 4 10M14 17h5");

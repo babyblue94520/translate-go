@@ -1,256 +1,202 @@
-@import "base/function";
-
 :focus {
   outline: none;
 }
 
-.ttb-button-row {
-  float: left;
-  width: 100%;
-  text-align: left;
-
-  &.center {
-    text-align: center;
-  }
-
-  &.right {
-    text-align: right;
-  }
+:focus-visible {
+  outline: 2px solid var(--ttb-primary);
+  outline-offset: 1px;
 }
 
 .ttb-button {
-  padding: 0.5em 1em 0.5em 1em;
-  margin: 5px;
-  border: 0px;
-  border-radius: 2px;
-  letter-spacing: 1px;
-  background-color: $primary-color1;
-  color: #fff;
-  text-transform: uppercase;
-  font-size: 80%;
-  font-family: inherit;
-  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ttb-border);
+  border-radius: 6px;
+  background-color: var(--ttb-surface);
+  color: var(--ttb-text);
+  line-height: 1.2;
+  white-space: nowrap;
   touch-action: manipulation;
   cursor: pointer;
-  opacity: 0.9;
-  @include box-shadow(
-    0 1px 6px rgba(0, 0, 0, 0.12),
-    0 1px 4px rgba(0, 0, 0, 0.24)
-  );
-
-  &.none {
-    background-color: #fff0;
-    @include box-shadow(none);
-  }
 
   &:hover {
+    background-color: var(--ttb-hover);
+  }
+
+  &.ttb-primary {
+    border-color: var(--ttb-primary);
+    background-color: var(--ttb-primary);
+    color: #fff;
+
+    &:hover {
+      background-color: var(--ttb-primary-dark);
+    }
+  }
+
+  &.ttb-ghost {
+    border-color: transparent;
+    background-color: transparent;
+
+    &:hover {
+      background-color: var(--ttb-hover);
+    }
+  }
+
+  &.ttb-icon {
+    width: 34px;
+    padding: 0;
+    color: var(--ttb-muted);
+
+    &.ttb-primary {
+      color: #fff;
+    }
+  }
+
+  &.ttb-danger:hover {
+    background-color: var(--ttb-danger-surface);
+    color: var(--ttb-danger);
+  }
+
+  &.ttb-toggle[aria-pressed="true"] {
+    border-color: var(--ttb-primary);
+    background-color: var(--ttb-hover);
+    color: var(--ttb-primary-dark);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ttb-input {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--ttb-border);
+  border-radius: 6px;
+  background-color: var(--ttb-surface);
+  color: var(--ttb-text);
+  line-height: 1.4;
+
+  &::placeholder {
+    color: var(--ttb-muted);
     opacity: 1;
   }
 
-  &[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-    @include box-shadow(none);
+  &:focus {
+    border-color: var(--ttb-primary);
+    outline: 1px solid var(--ttb-primary);
+    outline-offset: 0;
   }
 
-  &:before {
-    font-size: 80%;
+  &.invalid {
+    border-color: var(--ttb-danger);
+    outline-color: var(--ttb-danger);
   }
-
-  &.small {
-    padding: 0.3em;
-    margin-right: 5px;
-    min-width: auto;
-  }
-
-  &.bold {
-    font-weight: bold;
-  }
-
-  &.inherit {
-    text-transform: inherit;
-  }
-}
-
-.ttb-link-button {
-  padding: 0.2em 0.8em 0.2em 0.8em;
-  cursor: pointer;
-  text-decoration-line: underline;
 }
 
 .ttb-field {
-  position: relative;
-  padding-top: 1em;
-  padding-left: 0.5em;
-  padding-right: 0.5em;
-  margin-bottom: 1em;
-  float: left;
-  width: 100%;
-  background-color: transparent;
+  display: block;
+  margin: 12px 0;
 
-  &.float {
-    input,
-    textarea,
-    select {
-      & ~ label {
-        @include transform(translate(0, 15px));
-        font-size: 100%;
-        color: #aaa;
-      }
-    }
+  > span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ttb-muted);
   }
 
-  &.not-empty {
-    border-bottom-color: #2196f3;
-
-    input,
-    textarea,
-    select {
-      & ~ label {
-        color: $primary-color1;
-      }
-    }
-  }
-
-  input[type="checkbox"] {
-    width: 1em;
-    height: 1em;
-    margin-right: 3px;
-    vertical-align: middle;
-    font-size: 100%;
-  }
-
-  [placeholder] {
-    text-overflow: ellipsis;
-  }
-
-  input,
-  select {
-    height: 1.5em;
-  }
-
-  input,
-  textarea,
-  select {
+  .ttb-input {
     width: 100%;
-    border: 0;
-    font-size: 100%;
-    background-color: transparent;
-    border-bottom: 1px solid #aaa;
+  }
+}
 
-    &:focus {
-      border-bottom-color: #2196f3;
+.ttb-inline-input {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 
-      & ~ label {
-        color: $primary-color1;
-      }
-    }
+  .ttb-input {
+    width: 11em;
+  }
+}
 
-    &:hover {
-      border-bottom-color: #2196f3;
+.ttb-error {
+  color: var(--ttb-danger);
+  font-weight: 400;
+}
 
-      & ~ label {
-        color: $primary-color1;
-      }
-    }
+.ttb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+  border-radius: 6px;
+  background-color: var(--ttb-head);
 
-    & ~ label {
-      position: absolute;
-      top: 0;
-      left: 0.5em;
-      width: 100%;
-      font-size: 80%;
-      color: $primary-color1;
-      cursor: default;
-      @include transition(all 0.2s ease-in-out);
-    }
+  .ttb-button.ttb-icon {
+    width: 28px;
+    min-height: 28px;
 
-    &[required] {
-      & ~ label:before {
-        content: "*";
-        color: #f00;
-        margin-right: 0.5em;
-      }
+    &::before {
+      width: 12px;
+      height: 12px;
     }
   }
+}
 
-  input,
-  textarea {
-    &:read-only,
-    &:disabled {
-      border-bottom: 1px solid #aaa !important;
-      cursor: no-drop;
-      color: #aaa !important;
+.ttb-badge {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background-color: var(--ttb-warn-surface);
+  color: var(--ttb-warn);
+  font-weight: 400;
+}
 
-      & ~ label {
-        color: #aaa !important;
-      }
-    }
+.ttb-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px;
+  border-radius: 50%;
+  background-color: var(--ttb-warn-mark);
+
+  &.danger {
+    background-color: var(--ttb-danger);
   }
+}
 
-  select {
-    cursor: pointer;
+.ttb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 56px 16px;
+  color: var(--ttb-muted);
+  text-align: center;
 
-    &:disabled {
-      -webkit-appearance: none;
-      border-bottom: 1px solid #aaa !important;
-      cursor: no-drop;
-      color: #aaa !important;
-
-      & ~ label {
-        color: #aaa !important;
-      }
-    }
+  strong {
+    color: var(--ttb-text);
   }
+}
 
-  .message {
-    position: absolute;
-    bottom: 0;
-    left: 0.5em;
-    width: 100%;
-    font-size: 80%;
-    color: #aaa;
-    @include transform(translateY(80%));
-  }
-
-  .error-message {
-    position: absolute;
-    bottom: 0;
-    left: 0.5em;
-    width: 100%;
-    font-size: 80%;
-    color: #ff4081;
-    @include transform(translateY(80%));
-  }
-
-  input[type="checkbox"],
-  input[type="radio"] {
-    height: 1em;
-    width: 1em;
-    margin: 0;
-    cursor: pointer;
-
-    &:checked {
-      & ~ label {
-        color: #000;
-      }
-    }
-
-    & ~ label {
-      position: relative;
-      color: #aaa;
-      cursor: pointer;
-    }
-
-    &:read-only,
-    &:disabled {
-      border-bottom: 1px solid #aaa !important;
-      cursor: no-drop;
-      color: #aaa !important;
-
-      & ~ label {
-        color: #aaa !important;
-      }
-    }
-  }
+.ttb-code {
+  height: 40vh;
+  max-height: 24em;
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--ttb-line);
+  border-radius: 6px;
+  background-color: var(--ttb-head);
+  font-family: var(--ttb-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  overscroll-behavior: contain;
 }

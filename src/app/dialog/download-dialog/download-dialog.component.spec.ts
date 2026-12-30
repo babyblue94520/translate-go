@@ -34,4 +34,14 @@ describe('DownloadDialogComponent', () => {
     expect(component.keyFile.content).toContain('/** apple*/');
     expect(component.keyFile.content).not.toContain('undefined');
   });
+
+  it('keeps the class name when the comment language changes', () => {
+    spyOn(getTranslateGO(), 'getLanguages').and.returnValue(['en', 'fr']);
+    component.open('demo', [{ key: 'A', en: 'apple', fr: 'pomme' } as TranslateRecord]);
+    component.keyVarable = 'MyKey';
+    component.language = 'fr';
+    component.onKeyFileChange();
+    expect(component.keyFile.content).toContain('class MyKey');
+    expect(component.keyFile.content).toContain('/** pomme*/');
+  });
 });

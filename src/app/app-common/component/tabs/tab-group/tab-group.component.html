@@ -1,41 +1,30 @@
 <div class="ttb-tab-header">
-  <div class="ttb-tab-header-hover"></div>
-  <div class="ttb-tab-prev">〈</div>
-  <div class="ttb-tab-next">〉</div>
-  <div class="ttb-tab-labels">
+  <div class="ttb-tab-labels" role="tablist">
     @for (tab of tabsRef; track tab; let i = $index) {
-      <div
-        #labels
-        class="{{ getLabelClass(tab) }}"
-        >
-        <div
+      <div class="ttb-tab-label" [class.active]="tab.active" role="presentation">
+        <button
+          type="button"
+          role="tab"
           class="ttb-tab-label-text"
+          [attr.aria-selected]="tab.active"
           (click)="active(i)"
-          (touchstart)="active(i)"
-          >
-          @if (tab.label) {
-            {{ tab.label }}
-          } @else {
-            <ng-template [ngTemplateOutlet]="tab.labelRef"></ng-template>
-          }
-        </div>
-        @if (tab.canClose()) {
-          <span class="ttb-tab-label-close" (click)="tab.doClose(i)"></span>
+        >
+          <ng-container *ngTemplateOutlet="tab.labelRef"></ng-container>
+        </button>
+        @if (tab.active) {
+          <ng-container *ngTemplateOutlet="tab.actionsRef"></ng-container>
         }
       </div>
     }
   </div>
+  <ng-content select="[tab-tools]"></ng-content>
 </div>
 <div class="ttb-tab-body">
-  <div class="ttb-tab-contents">
-    @for (tab of tabsRef; track tab) {
-      <div class="{{ getContentClass(tab) }}">
-        @if (tab.active) {
-          <ng-container *ngTemplateOutlet="tab.templateRef"> </ng-container>
-          <ng-container *ngTemplateOutlet="tab.contentRef"> </ng-container
-            >
-          }
-        </div>
-      }
-    </div>
-  </div>
+  @for (tab of tabsRef; track tab) {
+    @if (tab.active) {
+      <div class="ttb-tab-content" role="tabpanel">
+        <ng-container *ngTemplateOutlet="tab.templateRef"></ng-container>
+      </div>
+    }
+  }
+</div>
