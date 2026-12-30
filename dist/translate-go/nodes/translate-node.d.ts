@@ -23,6 +23,10 @@ export default abstract class TranslateNode<T extends HTMLElement = any> {
     isTranslated(): boolean;
     match(): boolean;
     translate(): string;
+    /**
+     * key 不含前後空白，寫回時補上，才不會與相鄰的元素黏在一起
+     */
+    private keepSpace;
     private getTranslateText;
     alive(): boolean;
     /**

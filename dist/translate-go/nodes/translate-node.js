@@ -41,8 +41,9 @@ export default class TranslateNode {
     translate() {
         const text = this.getTranslateText();
         if (text) {
-            if (this.getValue() != text) {
-                this.setValue(text);
+            const value = this.keepSpace(text);
+            if (this.getValue() != value) {
+                this.setValue(value);
             }
         }
         else {
@@ -50,6 +51,16 @@ export default class TranslateNode {
         }
         this.translatedValue = this.getValue();
         return text;
+    }
+    /**
+     * key 不含前後空白，寫回時補上，才不會與相鄰的元素黏在一起
+     */
+    keepSpace(text) {
+        if (this.specifiedKey) {
+            return text;
+        }
+        const start = this.originValue.indexOf(this.key);
+        return this.originValue.slice(0, start) + text + this.originValue.slice(start + this.key.length);
     }
     getTranslateText() {
         if (this.key.length == 0) {

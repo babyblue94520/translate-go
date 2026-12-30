@@ -83,7 +83,7 @@ export default class TranslateGO {
     private mutationObserverHandler;
     private isInside;
     /**
-     * nottranslate 異動後，重新判斷該範圍是否忽略
+     * nottranslate 異動後，重新判斷該範圍是否忽略，改為忽略的還原成未翻譯的內容
      */
     private resetIgnore;
     /**
