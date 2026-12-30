@@ -18,7 +18,7 @@ const replace = (html, from, to) => {
 };
 let demo = fs.readFileSync('src/index.html', 'utf8');
 demo = replace(demo, '<base href="/" />', '<base href="./" />');
-demo = replace(demo, 'href="favicon.ico', 'href="../favicon.ico');
+demo = replace(demo, 'href="favicon.ico"', 'href="../favicon.ico"');
 demo = replace(demo, '</head>', `  <link rel="stylesheet" href="translate-toolbar.css" />
     <script src="translate-toolbar.js"></script>
   </head>`);
